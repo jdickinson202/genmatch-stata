@@ -1,0 +1,27 @@
+{
+  "retrieved_utc": "2026-10-02",
+  "source_files": {
+    "Matching.R": {
+      "url": "https://raw.githubusercontent.com/JasjeetSekhon/Matching/master/R/Matching.R",
+      "sha256": "6bc0f6d04b5cc5c95d27ea2e6c2e99b6cb3340f6e750ce9c428cf2e930106b49"
+    },
+    "GenMatching.R": {
+      "url": "https://raw.githubusercontent.com/JasjeetSekhon/Matching/master/R/GenMatching.R",
+      "sha256": "cad2ead5ad1da6a5892d93e9780768798cc976af311527f44018df4e2b36ab7b"
+    },
+    "GenBalance.R": {
+      "url": "https://raw.githubusercontent.com/JasjeetSekhon/Matching/master/R/GenBalance.R",
+      "sha256": "cba874af436149c1153c9c8325b377d013eb7c9434e913c9674848939fe67f8c"
+    }
+  },
+  "note": "Development branch source; hashes identify the inspected bytes. Upstream version not pinned to a git commit.",
+  "release_snapshot": {
+    "package": "Matching",
+    "version": "4.10-15",
+    "port_scope": "GenMatch",
+    "retrieved": "2026-10-04",
+    "url": "https://cran.mirror.garr.it/CRAN/src/contrib/Matching_4.10-15.tar.gz",
+    "archive_sha256": "30ed8f5b903c3b1248ca521df709ac2190d3e012401ed48d25fc2c2c8d7cded0",
+    "manifest": "upstream/MANIFEST.json"
+  }
+}

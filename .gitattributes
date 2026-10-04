@@ -1,0 +1,8 @@
+* text=auto eol=lf
+upstream/Matching/** -text
+*.tar.gz binary
+*.dta binary
+*.rda binary
+*.rdb binary
+*.png binary
+*.pdf binary

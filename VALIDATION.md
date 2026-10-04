@@ -1,0 +1,138 @@
+# Validation record — 2026-10-04, release 0.2.0
+
+## Executed successfully
+
+- **80 Python unit and adapter tests**: `python -m unittest discover -s tests -v`.
+  Runtime: Python 3.14.7, NumPy 2.5.3, SciPy 1.18.1. The tests include matching,
+  ATT/ATC/ATE, weighted neighbor mass and pair weights, restrictions/calipers,
+  eCDF/eQQ objectives, KS bootstrap reproducibility, integer/fixed domains,
+  all three optimizers, cache accounting, soft stopping, custom fitness/loss,
+  serial/parallel equality, original-row mapping, metadata protection, JSON
+  records, and Stata's script execution without `__file__`.
+- **Real Stata/MP 19 smoke tests**, using Python 3.14.7. Both the workspace
+  adopath run and a separate net-installed run completed with return code 0.
+  The installation used a test-owned PLUS directory, leaving the user's normal
+  installation alone. The installed command and Python helper paths were
+  explicitly checked before the smoke suite ran.
+- Stata integration covers fixed ATT/ATC/ATE estimates, pair frames, generated
+  usage weights, balance round trips, protection against reordered data,
+  fractional/random ties, reproducibility, missing-outcome rejection, DE/eQQ/
+  integer/bounds/workers, observation weights, restrictions, common support,
+  custom callback imports, custom p-value aggregation, an external ordered map,
+  random search, static workers, soft stopping, exact KS, and debug JSON records.
+  `tests/stata_install_results.log` contains the expanded installed-run log.
+- **Executed R references**, using R 4.4.1 and installed Matching 4.10-15:
+  `tests/reference_R.R` passed, and `tests/genmatch_reference_R.R` generated
+  the bundled fixtures in `tests/r_fixtures/`. Python comparisons to 1e-12 passed
+  for ATT/ATC/ATE pair indices/weights, observation weights, restrictions,
+  calipers, no replacement, t-score fitness, fixed-domain GenMatch p-value
+  fitness, and six eQQ objectives. R emitted locale/build-version warnings and
+  the expected warning about fixed Domains; its assertions passed.
+- **Source provenance**: `python tests/verify_upstream.py` verified the original
+  CRAN MD5 entries and the SHA-256 inventory of all 64 source files/archive.
+  Upstream reference files remain unmodified.
+- Byte compilation of the engine, adapter, helpers, examples and tests.
+- The simulated N=240 example was rerun. With 24 candidates, a 10-generation
+  cap, wait=3 and seed=2026, it stopped at generation 5 after 105 candidate
+  evaluations. Worst balance p-score improved from 0.0082602 to 0.1403456;
+  all 114 treated focal rows were retained. The unadjusted simulated ATT was
+  2.0714066 for a simulation treatment coefficient of 2.
+- A three-seed comparison of genetic, DE and random search on one N=100 design
+  completed, with results in `examples/optimizer_comparison.json`. All retained
+  at least the starting candidate's fitness. The genetic backend had the best
+  worst p-score in this small comparison. This is not a general performance
+  ranking; budgets had equal generation/population caps, not equal distinct
+  evaluation counts.
+
+`tests/run_stata.do` and `tests/run_stata_install.do` contain this workspace's
+Windows runtime paths. The Python and R suites work independently of Stata.
+
+## What these checks do not establish
+
+- Stochastic optimizer equivalence, same-seed equivalence to rgenoud, or equal-
+  budget superiority over rgenoud. The R optimizer fixture uses fixed domains.
+- Bit-for-bit R KS probabilities for every finite sample/tie pattern, or
+  identical bootstrap RNG streams. See GENMATCH_PARITY.md for conventions.
+- Remote cluster execution; the external map interface and picklable evaluator
+  were tested, but no remote hosts were contacted.
+- Compatibility with every earlier supported Stata/Python release; real Stata
+  verification here used Stata/MP 19.
+- Broader Matching-package inference, bias adjustment, full distance matrices,
+  or Matchby, which are outside the GenMatch-only scope.
+- Identification, valid causal inference, or a global optimum for arbitrary
+  user datasets. This remains an unofficial development release.
+
+## Expanded Stata documentation examples
+
+The beginner documentation update was executed in Stata/MP 19 using the same
+Python runtime as above. `examples/documentation_check.do` ran all eight main
+help examples, both companion-help examples, and the two firm-subsidy matching
+runs. The tutorial returned 0 and the log reached `DOCUMENTATION_CHECK_COMPLETE`.
+The standalone one-line NumPy/SciPy setup check also succeeded.
+
+Stata's `smcl2txt` translator rendered all three help files. Paragraph-ending
+markup was corrected after inspecting the rendered text. The translated guides
+are under `tests/*_help.txt`; they are review artifacts, not runtime dependencies.
+Batch `help` calls alone do not verify rendering (Stata ignores them in batch).
+
+`tests/run_documentation_install.do` installed into an isolated PLUS directory,
+located both tutorial do-files and both datasets there, executed the installed
+tutorials, verified the dataset sizes (200 people and 180 firms), and reached
+`DOCUMENTATION_INSTALL_CHECK_COMPLETE`. The package uses capital `F` entries
+for documentation and teaching assets so `net install` includes them instead
+of treating them as optional `net get` downloads.
+
+The saved datasets are artificial. The searches demonstrate the commands and
+do not validate causal identification or a universal optimization budget.
+
+## Experimental GP release 0.3.0
+
+The current Python suite has **99 passing tests**. GP checks cover protected
+operations, actual subtree crossover, depth bounds, constant-feature rejection,
+fixed balance variables, preserved original exact/caliper/restriction rules,
+complexity penalties, retention of the starting baseline, integer/domain
+constraints, p-score/SMD/eQQ objectives, ATC/ATE and observation weights,
+serial/threaded/static/external-map reproducibility, rollback, outcome blindness,
+saved metadata, changed-feature protection, and JSON model records.
+
+The installed GP teaching example ran in **Stata/MP 19** and selected two
+expressions with seven nodes. Reusing generated variables and expanded weights
+reproduced the effect and pair rows/weights without a new search. The installed
+integration harness also covers constrained GP, a restricted design sample,
+missing values outside that sample, and a zero-feature result. The existing
+Stata integration suite passes with the GP-enabled engine. See
+`tests/gp_stata_results.log` and `tests/run_gp_stata.do`.
+
+This is functional verification of an experimental extension. It does not
+establish better balance than a fully optimized alternative at an equal
+budget, better causal estimation, generalization to new data, or a global
+optimum. GP retains the original starting design, not the winner of a separate
+full genetic weight search. GP history scores include the complexity penalty;
+returned balance and fitness do not.
+
+## Standalone NSGA-II experiment (not part of release 0.3.0)
+
+The source workspace's full suite now has **107 passing tests** after adding
+the NSGA-II prototype checks. `examples/nsga2_experiment.py` completed 60 runs
+on 15 simulated datasets, asserting 160 actual evaluations for every search.
+All algorithms' discovered fronts were checked for nondomination. Results,
+selection rules, limitations, and a figure are in `NSGA2_EXPERIMENT.md` and
+`examples/nsga2_experiment.json`.
+
+`examples/nsga2_demo.do` ran in Stata/MP 19 and reproduced the prototype's
+selected worst SMD and retained focal count through `gm_match` (return code 0
+in `tests/nsga2_stata_results.log`). NSGA-II remains a standalone weight-search
+prototype; `genmatch, optimizer(nsga2)` is not supported. Release ZIPs were not
+changed by this experiment. See the report before interpreting comparisons.
+
+## Public repository packaging
+
+Local runtime logs, temporary test installations, generated plain-text help
+renderings, and release ZIPs are excluded from Git. The validation statements
+above describe local runs; referenced `.log` files can be regenerated using the
+bundled harnesses but are not published. Automated GitHub Actions validation
+is not enabled: the publishing login lacks the workflow permission. The
+prepared workflow remains local until that permission is available. Run
+`python -m unittest discover -s tests -v` and
+`python tests/verify_upstream.py` to reproduce the Python checks. Stata checks
+require a local licensed installation; the reported runs used Stata/MP 19.

@@ -1,0 +1,157 @@
+{
+  "dataset_seed": 20261004,
+  "n": 100,
+  "k": 3,
+  "balance_columns": 5,
+  "n_treated": 47,
+  "population": 16,
+  "generations": 10,
+  "max_candidate_requests_per_run": 176,
+  "runs": [
+    {
+      "optimizer": "genetic",
+      "seed": 42,
+      "seconds": 0.462,
+      "evaluations": 110,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.20116682296339677,
+      "max_abs_smd": 0.20197286848367907,
+      "matched": 47,
+      "weights": [
+        129.92150533547164,
+        981.6451741052781,
+        651.1149204284137
+      ]
+    },
+    {
+      "optimizer": "de",
+      "seed": 42,
+      "seconds": 0.71,
+      "evaluations": 175,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.1517761741889993,
+      "max_abs_smd": 0.1897836948524579,
+      "matched": 47,
+      "weights": [
+        152.6728180569429,
+        1000.0,
+        502.2321114525379
+      ]
+    },
+    {
+      "optimizer": "random",
+      "seed": 42,
+      "seconds": 0.6754,
+      "evaluations": 166,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.20116682296339677,
+      "max_abs_smd": 0.20197286848367907,
+      "matched": 47,
+      "weights": [
+        87.70901191076841,
+        657.8632850405278,
+        418.6083007903795
+      ]
+    },
+    {
+      "optimizer": "genetic",
+      "seed": 2026,
+      "seconds": 0.5306,
+      "evaluations": 125,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.20116682296339677,
+      "max_abs_smd": 0.20197286848367907,
+      "matched": 47,
+      "weights": [
+        133.9010022240464,
+        966.9622001623906,
+        629.7293790060398
+      ]
+    },
+    {
+      "optimizer": "de",
+      "seed": 2026,
+      "seconds": 0.7239,
+      "evaluations": 173,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.17770527049966506,
+      "max_abs_smd": 0.21431825035235583,
+      "matched": 47,
+      "weights": [
+        124.4734660812507,
+        827.5953334829723,
+        685.6794270652417
+      ]
+    },
+    {
+      "optimizer": "random",
+      "seed": 2026,
+      "seconds": 0.6953,
+      "evaluations": 166,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.1523212725634371,
+      "max_abs_smd": 0.20937122874295347,
+      "matched": 47,
+      "weights": [
+        110.13211899741604,
+        915.9237744769517,
+        622.0697409528387
+      ]
+    },
+    {
+      "optimizer": "genetic",
+      "seed": 12345,
+      "seconds": 0.5666,
+      "evaluations": 133,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.20116682296339677,
+      "max_abs_smd": 0.20197286848367907,
+      "matched": 47,
+      "weights": [
+        77.67322128707961,
+        546.7495702168444,
+        373.44353634808215
+      ]
+    },
+    {
+      "optimizer": "de",
+      "seed": 12345,
+      "seconds": 0.6932,
+      "evaluations": 172,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.1523212725634371,
+      "max_abs_smd": 0.18214896500779862,
+      "matched": 47,
+      "weights": [
+        405.1920006627187,
+        860.5513173932924,
+        49.25674391095572
+      ]
+    },
+    {
+      "optimizer": "random",
+      "seed": 12345,
+      "seconds": 0.665,
+      "evaluations": 166,
+      "generations": 10,
+      "starting_worst_score": 0.0135154179210716,
+      "final_worst_score": 0.10014446521077468,
+      "max_abs_smd": 0.21925434310391567,
+      "matched": 47,
+      "weights": [
+        341.2815524076833,
+        665.0432052545498,
+        35.32216746573802
+      ]
+    }
+  ],
+  "note": "Equal population/generation caps, different distinct evaluation counts because of caching. Three seeds on one simulated dataset; no general winner or R search equivalence implied."
+}

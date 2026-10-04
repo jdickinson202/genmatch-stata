@@ -1,0 +1,3 @@
+v 3
+d genmatch-stata: genetic matching and experimental GP for Stata 16+
+p genmatch Genetic matching, fixed-weight matching, and balance diagnostics

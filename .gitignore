@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.log
+tests/install_plus/
+tests/tmp*/
+tests/stata_process_id.txt
+tests/stata_debug.json
+tests/*_help.txt
+dist/
+.venv/
+.env
+.env.*
+
+# Kept locally: publishing login lacks GitHub workflow permission.
+.github/workflows/tests.yml
