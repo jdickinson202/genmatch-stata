@@ -49,23 +49,30 @@ weights, constraints, caching, and workers.
 
 ## Executed small comparison
 
-`python examples/optimizer_comparison.py` ran three seeds on one simulated
-100-row, three-covariate design with five balance columns. Every run used
-16 candidates and a hard cap of 10 generations, with early stopping disabled
-by a larger wait count. Distinct evaluations differed because of caching.
+`python examples/optimizer_comparison.py` now runs three seeds on one simulated
+100-row, three-covariate design with five balance columns. It includes the
+reference `Matching::GenMatch`/`rgenoud` route beside the native genetic, DE,
+and random searches. Every route receives population 16 and a cap of 10
+generations, with early stopping disabled by a larger wait count. The R harness
+exports its actual match pairs; all methods are scored using the same post-match
+maximum absolute SMD. `GenMatch` does not expose rgenoud's candidate-evaluation
+count, so the report does **not** call this an equal-evaluation comparison.
 Results are in `examples/optimizer_comparison.json`.
 
-| Optimizer | Worst p-score range over 3 seeds | Distinct evaluations | Time per run here |
-|---|---|---|---|
-| Genetic | 0.20117–0.20117 | 110–133 | 0.46–0.57 s |
-| DE | 0.15178–0.17771 | 172–175 | 0.69–0.72 s |
-| Random | 0.10014–0.20117 | 166 | 0.66–0.70 s |
+| Optimizer | Worst p-score range | Maximum absolute SMD range | Distinct evaluations | Time per run here |
+|---|---|---|---|---|
+| Genetic | 0.20117–0.20117 | 0.20197–0.20197 | 110–133 | 0.54–0.92 s |
+| DE | 0.15178–0.17771 | 0.18215–0.21432 | 172–175 | 0.86–0.92 s |
+| Random | 0.10014–0.20117 | 0.20197–0.21925 | 166 | 0.81–0.90 s |
+| R GenMatch / rgenoud | 0.07826–0.20117 | 0.14139–0.20197 | Not exposed by GenMatch | 0.67–0.69 s |
 
-The genetic search performed best on the selected p-value criterion in this
-small experiment. DE sometimes achieved a smaller maximum absolute SMD, which
-shows why optimization score and reported balance must both be inspected.
-This single design does not justify a general claim that one optimizer is
-superior. No candidate search was compared to rgenoud on equal evaluation budgets.
+On this design, rgenoud matched the native genetic score in two seeds and found
+the best p-score and lowest maximum absolute SMD in the third. DE achieved a
+smaller maximum SMD than genetic in two runs despite its weaker p-score, which
+shows why optimization score and reported balance must both be inspected. This
+single design does not justify a general claim that one optimizer is superior.
+The rgenoud comparison uses identical public generation controls, but cannot
+establish an equal evaluation budget without instrumenting rgenoud.
 
 For full lexical GenMatch fitness, do not silently replace the vector with a
 mean or weighted sum to fit a scalar solver: that can favor a candidate with

@@ -2,9 +2,15 @@
 
 ## Executed successfully
 
-- **109 Python tests** passed after adding the native Python `GenMatch` API and
+- **110 Python tests** passed after adding the native Python `GenMatch` API and
   a regenerated R 4.10-15 multivariate exact-matching fixture. The public
   Python API and the Stata command call the same numerical matching core.
+- **R benchmark comparator**: `examples/optimizer_comparison.py` ran the
+  native genetic, DE, and random searches beside `Matching::GenMatch` using
+  rgenoud on three seeds of one simulated design. The R search exported actual
+  match pairs, and all methods received common post-match diagnostics. Its
+  candidate-evaluation count is unavailable through GenMatch, so this is not
+  presented as an equal-evaluation benchmark.
 
 - **80 Python unit and adapter tests**: `python -m unittest discover -s tests -v`.
   Runtime: Python 3.14.7, NumPy 2.5.3, SciPy 1.18.1. The tests include matching,
