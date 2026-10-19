@@ -97,9 +97,10 @@ an additional focal-unit identifier. `r(ecaliper)` records raw-scale calipers.
 
 ## Executed validation
 
-The installed R Matching **4.10-15** produced deterministic match/fitness
-fixtures for ATT/ATC/ATE, observation weights, distance restrictions, calipers,
-no replacement, fixed-domain GenMatch p-value fitness, and six eQQ objectives.
+The installed R Matching **4.10-15** produces deterministic match/fitness
+fixtures for ATT/ATC/ATE, observation weights, distance restrictions, scalar
+calipers, multivariate exact matching, no replacement, fixed-domain GenMatch
+p-value fitness, and six eQQ objectives.
 Python comparisons passed to 1e-12. Real **Stata/MP 19** integration tests passed
 with Python 3.14.7, NumPy 2.5.3, and SciPy 1.18.1. See `VALIDATION.md` for scope.
 

@@ -38,5 +38,15 @@ class RParity(unittest.TestCase):
             p = MatchingProblem(x,tr,options=Options(objective=objective))
             np.testing.assert_allclose(-p.evaluate([1,1])[2], scores(objective),rtol=1e-12,atol=1e-12,err_msg=objective)
 
+    def test_multivariate_exact_matching_and_fitness(self):
+        x = np.array([[0,0],[0,10],[0,1],[0,9],[1,0],[1,10]])
+        p = MatchingProblem(x, [1,1,0,0,0,0], options=Options(ks=False),
+                            exact=[True,False])
+        m, _, f = p.evaluate([1,1])
+        actual = np.c_[m.treated+1,m.control+1,m.weight]
+        expected = np.loadtxt(FIXTURES / "exact_pairs.csv", delimiter=",", skiprows=1)
+        np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(f, scores("exact"), rtol=1e-12, atol=1e-12)
+
 
 if __name__ == "__main__": unittest.main()

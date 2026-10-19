@@ -2,6 +2,10 @@
 
 ## Executed successfully
 
+- **109 Python tests** passed after adding the native Python `GenMatch` API and
+  a regenerated R 4.10-15 multivariate exact-matching fixture. The public
+  Python API and the Stata command call the same numerical matching core.
+
 - **80 Python unit and adapter tests**: `python -m unittest discover -s tests -v`.
   Runtime: Python 3.14.7, NumPy 2.5.3, SciPy 1.18.1. The tests include matching,
   ATT/ATC/ATE, weighted neighbor mass and pair weights, restrictions/calipers,

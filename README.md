@@ -40,6 +40,25 @@ the updated Python engine. The repository is an unofficial development release.
 The NSGA-II experiment is a standalone prototype, described in
 [NSGA2_EXPERIMENT.md](NSGA2_EXPERIMENT.md); it is not an `optimizer()` choice.
 
+## Native Python API
+
+The same numerical core can be used without Stata. Import the public wrapper
+and pass arrays using GenMatch-style names:
+
+```python
+import numpy as np
+from genmatch_python import GenMatch
+
+result = GenMatch(Tr=[1, 1, 0, 0], X=np.array([[0], [2], [0], [3]]),
+                  pop_size=16, max_generations=10, seed=42)
+print(result.par, result.Weight_matrix, result.matches)
+```
+
+`result.matches` has one-based treated/control row IDs and pair weights, so it
+uses the same convention as the R package. The wrapper supports the core
+GenMatch arguments and deliberately rejects rgenoud-only controls. See
+`GENMATCH_PARITY.md` for the compatibility boundary.
+
 Keep the extracted folder intact. In Stata, substitute its actual absolute path:
 
 ```stata
