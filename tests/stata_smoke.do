@@ -1,6 +1,7 @@
 * Run in licensed Stata 16+ after installation and Python configuration.
 * tests/run_stata.do supplies the Windows runtime configuration for this workspace.
 version 16.0
+if "$GM_ROOT" == "" global GM_ROOT = subinstr(c(pwd), "\", "/", .)
 clear all
 set more off
 input double(x treat y)
@@ -114,10 +115,33 @@ gm_match x, treatment(treat) weights(W) commonsupport pairs(support_pairs)
 assert r(N_support_dropped)==2
 assert r(N)==4
 
+* The default KS score is the tie-aware exact one (R 4.4.1 ks.test: 1 of 20 paths per side).
+clear
+input double(x treat)
+1 1
+2 1
+3 1
+14 0
+15 0
+16 0
+end
+gm_match x, treatment(treat) weights(W) noreplacement pairs(ks_pairs)
+matrix ksb = r(balance)
+assert abs(ksb[1,10]-.1) < 1e-12
+gm_balance x, treatment(treat) pairs(ks_pairs)
+matrix ksb = r(balance)
+assert abs(ksb[1,10]-.1) < 1e-12
+* Default starting weights move inside bounds that exclude one.
+matrix D2 = (2,6)
+genmatch x, treatment(treat) domains(D2) popsize(4) generations(1) pairs(domain_pairs) nolog
+matrix dpar = r(par)
+assert dpar[1,1]>=2 & dpar[1,1]<=6
+
 * Custom callback loading and the remaining optimizer control parser paths.
 python:
 import sys
-sys.path.insert(0, "E:/genmatch-stata/examples")
+from sfi import Macro
+sys.path.insert(0, Macro.getGlobal("GM_ROOT") + "/examples")
 end
 genmatch x, treatment(treat) fitfunction(custom_fitness:smd_loss) ///
     optimizer(random) popsize(4) generations(1) wait(2) nomemory ///
@@ -131,10 +155,10 @@ genmatch x, treatment(treat) lossfunction(custom_fitness:mean_pvalue) ///
 assert r(converged)==1
 
 * Debug run records, with an explicit test-owned path.
-capture erase "E:/genmatch-stata/tests/stata_debug.json"
+capture erase "$GM_ROOT/tests/stata_debug.json"
 genmatch x, treatment(treat) popsize(4) generations(1) wait(2) ///
-    printlevel(3) projectpath("E:/genmatch-stata/tests/stata_debug.json") ///
+    printlevel(3) projectpath("$GM_ROOT/tests/stata_debug.json") ///
     pairs(debug_pairs)
-confirm file "E:/genmatch-stata/tests/stata_debug.json"
+confirm file "$GM_ROOT/tests/stata_debug.json"
 
 display as result "Stata integration smoke tests passed."

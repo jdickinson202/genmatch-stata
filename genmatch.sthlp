@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.3.0 04oct2026}{...}
+{* *! version 0.4.0 31dec2026}{...}
 {title:genmatch -- Genetic matching with automated balance optimization}
 
 {p 4 4 2}
@@ -608,7 +608,7 @@ holdout-validation procedure or matching standard-error estimator built into GP.
 {cmd:restrict(}{it:matrix}{cmd:)} {cmd:domains(}{it:matrix}{cmd:)}
 {cmd:optimizer(genetic|de|random|gp)} {cmd:integer} {cmd:nomemory} {cmd:softlimit}
 {cmd:workers(}{it:#}{cmd:)} {cmd:noloadbalance}
-{cmd:nboots(}{it:#}{cmd:)} {cmd:ksmethod(asymptotic|auto|exact)}
+{cmd:nboots(}{it:#}{cmd:)} {cmd:ksmethod(auto|exact|asymptotic)}
 {cmd:tolerance(}{it:#}{cmd:)} {cmd:descale(}{it:#}{cmd:)} {cmd:decrossover(}{it:#}{cmd:)}
 {cmd:fitfunction(}{it:module:function}{cmd:)} {cmd:lossfunction(}{it:module:function}{cmd:)}
 {cmd:mapfunction(}{it:module:function}{cmd:)} {cmd:printlevel(}{it:0|1|2|3}{cmd:)}
@@ -631,7 +631,7 @@ does not reproduce R's search path or same-seed result.
 The default search tries to increase the smallest balance p-score first.
 If that score ties, it compares the next smallest score, and so on. Scores
 come from paired t statistics and Kolmogorov-Smirnov (KS) distribution statistics. These scores are not formal hypothesis tests.
-KS p-scores use an asymptotic approximation by default; R can use different finite-sample calculations.
+KS p-scores follow R's rule by default: exact with fewer than 100 pairs, asymptotic otherwise.
 Binary/constant columns duplicate their t-score in the objective.
 {p_end}
 
@@ -676,7 +676,8 @@ defaults to 100 and is a hard cap unless {cmd:softlimit} is specified; the initi
 {p_end}
 
 {pstd}{cmd:minweight()} and {cmd:maxweight()} default to 0 and 1000.
-{cmd:starting()} defaults to one per matching covariate and must be within
+{cmd:starting()} defaults to one per matching covariate (or the rounded
+midpoint of its bounds if they exclude one) and must be within
 bounds, with at least one positive entry. {cmd:mutation()} defaults to .2.
 {cmd:dtolerance()} defaults to .00001 and compares squared distances.
 {p_end}
@@ -719,8 +720,10 @@ candidate if no better candidate is found.
 
 {pstd}{cmd:nboots()} greater than 9 uses pooled-null KS resampling, sharing a
 fixed bootstrap stream across candidates and columns. Smaller values retain
-nonbootstrap scores. {cmd:ksmethod(auto/exact)} selects SciPy finite-sample KS
-p-values, which can differ from R especially with ties. {cmd:tolerance()} sets
+nonbootstrap scores. {cmd:ksmethod(auto)}, the default, uses R's rule:
+exact p-values conditional on ties with fewer than 100 pairs, asymptotic otherwise.
+{cmd:exact} or {cmd:asymptotic} forces one method; {cmd:asymptotic} was the
+default before version 0.4.0. {cmd:tolerance()} sets
 numerical tolerance separately from {cmd:dtolerance()}.
 {p_end}
 

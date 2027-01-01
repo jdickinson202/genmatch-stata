@@ -1,11 +1,15 @@
 version 16.0
-cd "E:/genmatch-stata"
+* Run with the repository root as the working directory.
+global GM_ROOT = subinstr(c(pwd), "\", "/", .)
+confirm file "$GM_ROOT/genmatch.ado"
 capture log close _all
 log using "tests/documentation_install_results.log", text replace
-sysdir set PLUS "E:/genmatch-stata/tests/install_plus"
-net install genmatch, from("E:/genmatch-stata") replace
-cd "E:/genmatch-stata/tests"
-python set exec "C:/Python314/python.exe"
+capture mkdir "tests/install_plus"
+sysdir set PLUS "$GM_ROOT/tests/install_plus"
+net install genmatch, from("$GM_ROOT") replace
+cd "$GM_ROOT/tests"
+capture confirm file "C:/Python314/python.exe"
+if !_rc python set exec "C:/Python314/python.exe"
 findfile genmatch_tutorial.do
 local tutorial "`r(fn)'"
 assert strpos("`tutorial'", "install_plus") > 0

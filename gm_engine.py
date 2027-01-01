@@ -4,10 +4,15 @@ Copyright (C) 2026 genmatch-stata contributors. GPL-3.0-only.
 See COMPATIBILITY.md for deliberate differences from Matching::GenMatch.
 """
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
+from math import comb
 import numpy as np
 from scipy import stats
 from concurrent.futures import ThreadPoolExecutor
+
+# Largest focal-by-candidate distance block held in memory at once (16 MB).
+BLOCK_CELLS = 2_000_000
 
 QQ_OBJECTIVES = ("qqmean.mean", "qqmean.max", "qqmedian.median",
                  "qqmedian.mean", "qqmedian.max", "qqmax.mean", "qqmax.max")
@@ -33,7 +38,7 @@ class Options:
     mutation: float = 0.20
     seed: int = 12345
     nboots: int = 0
-    ks_method: str = "asymptotic"
+    ks_method: str = "auto"
     optimizer: str = "genetic"
     integer: bool = False
     memory: bool = True
@@ -151,21 +156,57 @@ def paired_pvalue(t, c, w, paired=True):
     return float(2 * stats.t.sf(abs(mean) / np.sqrt(se2), df))
 
 
-def ks_measure(t, c, method="asymptotic"):
+@lru_cache(maxsize=1024)
+def _lattice_endpoint(m, n):
+    """Probability that the unrestricted walk in ks_exact_pvalue ends at (m, n)."""
+    total = m + n
+    return comb(total, m) * m**m * n**n / total**total
+
+
+def ks_exact_pvalue(d, m, n, last_of_tie):
+    """P(D >= d) for the two-sample KS statistic, conditional on pooled ties.
+
+    Same distribution as R's ks.test(exact=TRUE) in R 4.4.1. Each assignment of
+    group labels to the pooled sorted sample is a lattice path from (0,0) to
+    (m,n); only positions ending a run of tied values can attain the statistic.
+    last_of_tie flags those positions. Steps use binomial probabilities so
+    that the path mass stays representable for large samples.
+    """
+    total, share = m + n, m / (m + n)
+    bound = 0.5 + np.floor(d * m * n - 1e-7)  # half-integer: no rounding ties
+    steps = np.arange(1, total + 1)
+    high = np.ceil((steps * m + bound) / total).astype(int)
+    low = np.floor((steps * m - bound) / total).astype(int)
+    mass = np.zeros(m + 1)
+    mass[0] = 1.0
+    for s in range(total):
+        carry = share * mass[:-1]
+        mass *= 1 - share
+        mass[1:] += carry
+        if last_of_tie[s]:
+            if high[s] <= m:
+                mass[high[s]:] = 0.0
+            if low[s] >= 0:
+                mass[:low[s] + 1] = 0.0
+    return float(np.clip(1 - mass[m] / _lattice_endpoint(m, n), 0.0, 1.0))
+
+
+def ks_measure(t, c, method="auto"):
     """Unweighted expanded-row KS, following GenBalance's input convention.
 
-    R's ks.test's default exact/asymptotic choice and SciPy's choices differ;
-    always use the asymptotic Kolmogorov survival function here.
+    auto is R's ks.test rule: exact (conditional on ties) when the product of
+    the two row counts is below 10,000, otherwise asymptotic.
     """
     t, c = np.sort(t), np.sort(c)
-    if method != "asymptotic":
-        result = stats.ks_2samp(t, c, method=method)
-        return float(result.statistic), float(result.pvalue)
-    vals = np.unique(np.concatenate((t, c)))
-    d = np.max(np.abs(np.searchsorted(t, vals, side="right") / len(t)
-                      - np.searchsorted(c, vals, side="right") / len(c)))
-    en = len(t) * len(c) / (len(t) + len(c))
-    return float(d), float(stats.kstwobign.sf(np.sqrt(en) * d))
+    m, n = len(t), len(c)
+    pooled = np.sort(np.concatenate((t, c)))
+    last = np.r_[pooled[1:] != pooled[:-1], True]
+    vals = pooled[last]
+    d = float(np.max(np.abs(np.searchsorted(t, vals, side="right") / m
+                            - np.searchsorted(c, vals, side="right") / n)))
+    if method == "exact" or (method == "auto" and m * n < 10000):
+        return d, ks_exact_pvalue(d, m, n, last)
+    return d, float(stats.kstwobign.sf(np.sqrt(m * n / (m + n)) * d))
 
 
 BALANCE_COLUMNS = ("mean_t_before", "mean_c_before", "smd_before",
@@ -245,9 +286,9 @@ def fitness(balance, b, options, matches=None, fit_function=None, loss_function=
 
 
 class MatchingProblem:
-    """Preprocess once; calculate distances one focal unit at a time.
+    """Preprocess once; calculate distances in blocks of focal units.
 
-    Memory is O(n*k), rather than O(n_t*n_c*k). Runtime remains quadratic
+    Memory is O(n*k) plus a few fixed-size blocks, rather than O(n_t*n_c*k). Runtime remains quadratic
     in group sizes for each evaluated candidate, with candidate-result caching.
     """
     def __init__(self, x, tr, balance=None, options=None, exact=None, caliper=None,
@@ -267,14 +308,18 @@ class MatchingProblem:
             raise ValueError("X and balance must have equal row counts")
         self.observation_weights = np.ones(n) if observation_weights is None else np.asarray(observation_weights, dtype=float)
         ow = self.observation_weights
+        self.unit_weights = bool((ow == 1).all())
         if ow.shape != (n,) or not np.isfinite(ow).all() or (ow <= 0).any():
             raise ValueError("observation weights must be a finite positive length-N vector")
         mean, variance = weighted_moments(self.x, ow)
         sd = np.sqrt(variance * n / (n-1))
-        if (sd <= self.options.numerical_tolerance).any():
+        # Relative test: a small unit of measurement is not a constant column.
+        if (sd <= 1e-12 * np.abs(self.x).max(axis=0)).any():
             raise ValueError("matching covariates must have positive variance; remove constant columns")
         self.z = (self.x - mean) / sd
         self.exact = np.zeros(k, dtype=bool) if exact is None else np.asarray(exact, dtype=bool)
+        if self.exact.size == 1:
+            self.exact = np.full(k, bool(self.exact.ravel()[0]))
         if self.exact.shape != (k,):
             raise ValueError("exact mask must have one entry per matching covariate")
         self.raw_caliper = np.full(k, np.inf)
@@ -321,6 +366,74 @@ class MatchingProblem:
         if self.options.loss == "custom" and not callable(loss_function):
             raise ValueError("loss(custom) requires a loss callable")
 
+    def _squared_distances(self, anchors, candidates, w):
+        """Anchor-by-candidate squared distances; inf marks a forbidden pair."""
+        dist = np.zeros((len(anchors), len(candidates)))
+        for j in np.flatnonzero(w):
+            delta = np.subtract.outer(self.z[anchors, j], self.z[candidates, j])
+            delta *= delta
+            delta *= w[j]
+            dist += delta
+        if self.restrictions:
+            row = np.full(len(self.tr), -1)
+            column = row.copy()
+            row[anchors] = np.arange(len(anchors))
+            column[candidates] = np.arange(len(candidates))
+            for (i, j), distance in self.restrictions.items():
+                if row[i] >= 0 and column[j] >= 0:
+                    dist[row[i], column[j]] = np.inf if distance < 0 else distance
+        # Calipers come last: a restriction cannot override them.
+        for j in np.flatnonzero(np.isfinite(self.raw_caliper)):
+            gap = np.abs(np.subtract.outer(self.x[anchors, j], self.x[candidates, j]))
+            dist[gap > self.raw_caliper[j]] = np.inf
+        return dist
+
+    def _nearest_with_ties(self, dist, mass):
+        """Row/column positions of every neighbor within the M-th distance."""
+        m = self.options.m
+        if self.unit_weights:
+            cutoff = (np.partition(dist, m-1, axis=1)[:, m-1] if m <= dist.shape[1]
+                      else np.full(len(dist), np.inf))
+        else:
+            order = np.argsort(dist, axis=1, kind="stable")
+            ranked = np.take_along_axis(dist, order, axis=1)
+            cumulative = np.cumsum(np.where(np.isfinite(ranked), mass[order], 0), axis=1)
+            position = (cumulative >= m).argmax(axis=1)
+            cutoff = np.where(cumulative[:, -1] >= m,
+                              ranked[np.arange(len(dist)), position], np.inf)
+        cutoff = np.where(np.isfinite(cutoff), cutoff, -np.inf)  # select nothing
+        return np.nonzero(dist <= (cutoff + self.options.distance_tolerance)[:, None])
+
+    def _nearest_one_by_one(self, dist, candidates, mass, used):
+        """Random-tie and no-replacement selection, in focal-row order."""
+        opt, rows, columns = self.options, [], []
+        for r, row in enumerate(dist):
+            if not opt.replacement:
+                row[used[candidates]] = np.inf
+            valid = np.flatnonzero(np.isfinite(row))
+            if mass[valid].sum() < opt.m:
+                continue
+            d = row[valid]
+            order = np.argsort(d, kind="stable")
+            position = np.searchsorted(np.cumsum(mass[valid[order]]), opt.m)
+            cutoff = d[order[min(position, len(d)-1)]]
+            # Keep all strictly nearer neighbors, fill only the boundary
+            # from a fixed random priority. No jitter changes distances.
+            strict = np.flatnonzero(d < cutoff - opt.distance_tolerance)
+            boundary = np.flatnonzero((d >= cutoff-opt.distance_tolerance)
+                                      & (d <= cutoff+opt.distance_tolerance))
+            boundary = boundary[np.argsort(self.priority[candidates[valid[boundary]]], kind="stable")]
+            remaining = opt.m - mass[valid[strict]].sum()
+            take = np.searchsorted(np.cumsum(mass[valid[boundary]]), remaining) + 1 if remaining > 0 else 0
+            chosen = valid[np.r_[strict, boundary[:take]]]
+            if not opt.replacement:
+                used[candidates[chosen]] = True
+            rows.append(np.full(len(chosen), r))
+            columns.append(chosen)
+        if not rows:
+            return np.empty(0, dtype=int), np.empty(0, dtype=int)
+        return np.concatenate(rows), np.concatenate(columns)
+
     def match(self, weights):
         w = np.asarray(weights, dtype=float)
         k = self.x.shape[1]
@@ -330,57 +443,44 @@ class MatchingProblem:
         # entries if the smallest weight is below numerical tolerance.
         if w.min() < self.options.numerical_tolerance:
             w = w + self.options.numerical_tolerance
-        t, c, a, pw, ds, dropped = [], [], [], [], [], []
+        opt, ow = self.options, self.observation_weights
         used = np.zeros(len(self.tr), dtype=bool)
-        opt = self.options
-        for i in self.anchors:
-            candidates = self.controls[self.tr[i]]
-            if not opt.replacement:
-                candidates = candidates[~used[candidates]]
-            if len(candidates):
-                rawdiff = np.abs(self.x[candidates] - self.x[i])
-                candidates = candidates[np.all(rawdiff <= self.raw_caliper, axis=1)]
-            if self.observation_weights[candidates].sum() < opt.m:
-                dropped.append(i)
-                continue
-            delta = self.z[candidates] - self.z[i]
-            dist = (delta * delta) @ w
-            for pos, j in enumerate(candidates):
-                restriction = self.restrictions.get((i, j))
-                if restriction is not None:
-                    dist[pos] = np.inf if restriction < 0 else restriction
-            valid = np.isfinite(dist)
-            candidates, dist = candidates[valid], dist[valid]
-            if self.observation_weights[candidates].sum() < opt.m:
-                dropped.append(i)
-                continue
-            order = np.argsort(dist, kind="stable")
-            cumulative = np.cumsum(self.observation_weights[candidates[order]])
-            cutoff = dist[order[np.searchsorted(cumulative, opt.m)]]
-            if opt.ties and opt.replacement:
-                chosen = np.flatnonzero(dist <= cutoff + opt.distance_tolerance)
-            else:
-                # Keep all strictly nearer neighbors, fill only the boundary
-                # from a fixed random priority. No jitter changes distances.
-                strict = np.flatnonzero(dist < cutoff - opt.distance_tolerance)
-                boundary = np.flatnonzero((dist >= cutoff-opt.distance_tolerance)
-                                          & (dist <= cutoff+opt.distance_tolerance))
-                boundary = boundary[np.argsort(self.priority[candidates[boundary]], kind="stable")]
-                remaining = opt.m - self.observation_weights[candidates[strict]].sum()
-                take = np.searchsorted(np.cumsum(self.observation_weights[candidates[boundary]]), remaining) + 1 if remaining > 0 else 0
-                chosen = np.r_[strict, boundary[:take]]
-            picked = candidates[chosen]
-            for j, dj in zip(picked, dist[chosen]):
-                t.append(i if self.tr[i] == 1 else j)
-                c.append(j if self.tr[i] == 1 else i)
-                a.append(i)
-                pw.append(self.observation_weights[i] * self.observation_weights[j] / self.observation_weights[picked].sum())
-                ds.append(dj)
-            if not opt.replacement:
-                used[picked] = True
-        return Matches(np.asarray(t, dtype=int), np.asarray(c, dtype=int),
-                       np.asarray(a, dtype=int), np.asarray(pw), np.asarray(ds),
-                       np.asarray(dropped, dtype=int))
+        anchor, other, weight, distance = [], [], [], []
+        for v in (0, 1):
+            # ATE matches both directions; their candidate pools are disjoint,
+            # so no-replacement use in one direction cannot affect the other.
+            focal, candidates = self.anchors[self.tr[self.anchors] == v], self.controls[v]
+            mass = ow[candidates]
+            size = max(1, BLOCK_CELLS // len(candidates))
+            for start in range(0, len(focal), size):
+                block = focal[start:start+size]
+                dist = self._squared_distances(block, candidates, w)
+                if opt.ties and opt.replacement:
+                    r, c = self._nearest_with_ties(dist, mass)
+                else:
+                    r, c = self._nearest_one_by_one(dist, candidates, mass, used)
+                total = np.bincount(r, weights=mass[c], minlength=len(block))
+                anchor.append(block[r])
+                other.append(candidates[c])
+                weight.append(ow[block[r]] * mass[c] / total[r])
+                distance.append(dist[r, c])
+        anchor = np.concatenate(anchor)
+        order = np.argsort(anchor, kind="stable")  # focal rows in data order
+        anchor, other = anchor[order], np.concatenate(other)[order]
+        treated = self.tr[anchor] == 1
+        return Matches(np.where(treated, anchor, other), np.where(treated, other, anchor),
+                       anchor, np.concatenate(weight)[order], np.concatenate(distance)[order],
+                       np.setdiff1d(self.anchors, anchor))
+
+    def starting_weights(self, low, high):
+        """Unit weights, recentering any outside its bounds as R GenMatch does."""
+        start = np.ones(len(low))
+        outside = (start < low) | (start > high)
+        start[outside] = np.clip(np.round((low + high) / 2), low, high)[outside]
+        if not (start > 0).any():
+            j = int(np.argmax(high))
+            start[j] = high[j]
+        return start
 
     def evaluate(self, weights):
         matches = self.match(weights)
@@ -405,7 +505,7 @@ class MatchingProblem:
         low, high = self.domains[:, 0].copy(), self.domains[:, 1].copy()
         if opt.integer:
             low, high = np.ceil(low), np.floor(high)
-        start = np.ones(k) if starting is None else np.asarray(starting, dtype=float)
+        start = self.starting_weights(low, high) if starting is None else np.asarray(starting, dtype=float)
         if start.shape != (k,) or not np.isfinite(start).all() or (start < low).any() or (start > high).any() or not (start > 0).any():
             raise ValueError("starting weights must be within the search bounds and not all zero")
         if opt.integer and (start != np.round(start)).any():

@@ -1,9 +1,12 @@
 version 16.0
-cd "E:/genmatch-stata"
+* Run with the repository root as the working directory.
+global GM_ROOT = subinstr(c(pwd), "\", "/", .)
+confirm file "$GM_ROOT/genmatch.ado"
 capture log close _all
 log using "tests/documentation_results.log", text replace
-adopath ++ "E:/genmatch-stata"
-python set exec "C:/Python314/python.exe"
+adopath ++ "$GM_ROOT"
+capture confirm file "C:/Python314/python.exe"
+if !_rc python set exec "C:/Python314/python.exe"
 capture noisily do "genmatch_tutorial.do"
 local tutorial_rc = _rc
 display "TUTORIAL_RETURN_CODE=" `tutorial_rc'

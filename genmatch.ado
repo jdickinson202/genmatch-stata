@@ -1,4 +1,4 @@
-*! genmatch 0.3.0 04oct2026
+*! genmatch 0.4.0 31dec2026
 program define genmatch, rclass
     version 16.0
     syntax varlist(min=1 numeric) [if] [in], TREATment(varname numeric) ///
@@ -23,7 +23,7 @@ program define genmatch, rclass
     if "`fitfunction'" != "" local objective custom
     if "`lossfunction'" != "" local loss custom
     if "`optimizer'" == "" local optimizer genetic
-    if "`ksmethod'" == "" local ksmethod asymptotic
+    if "`ksmethod'" == "" local ksmethod auto
     if "`balance'" == "" local balance `varlist'
     if "`pairs'" == "" local pairs gmpairs
     if "`gpprefix'" == "" local gpprefix gp_

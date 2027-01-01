@@ -100,8 +100,9 @@ C:/Python314/python.exe -m unittest discover -s tests -q
 In Stata, after configuring Python:
 
 ```stata
-adopath ++ "E:/genmatch-stata"
-do "E:/genmatch-stata/examples/nsga2_demo.do"
+* with the repository root as the working directory
+adopath ++ "`c(pwd)'"
+do "examples/nsga2_demo.do"
 ```
 
 Full results: `examples/nsga2_experiment.json`; summary:

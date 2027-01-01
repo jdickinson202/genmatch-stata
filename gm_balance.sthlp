@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.3.0 04oct2026}{...}
+{* *! version 0.4.0 31dec2026}{...}
 {title:gm_balance -- Check whether matched groups look similar}
 
 {pstd}
@@ -14,7 +14,7 @@ or {help gm_match}. It does not change the matches or estimate a new effect.
 {cmd:treatment(}{it:zero_one_variable}{cmd:)}
 [{cmd:pairs(}{it:pair_frame}{cmd:)} {cmd:noks} {cmd:unpaired}
 {cmd:nboots(}{it:#}{cmd:)} {cmd:seed(}{it:#}{cmd:)}
-{cmd:ksmethod(asymptotic|auto|exact)}]
+{cmd:ksmethod(auto|exact|asymptotic)}]
 
 {pstd}
 Use the same treatment variable and source data as in the matching run.
@@ -104,9 +104,10 @@ row positions, so create a permanent ID before matching if you will export data.
  Only values greater than 9 activate bootstrapping. {cmd:seed()} defaults to 12345.
 {p_end}
 
-{phang}{cmd:ksmethod(asymptotic)}: default KS probability calculation.
- {cmd:auto} or {cmd:exact} selects SciPy's finite-sample calculation when
- bootstrapping is not selected. Results can differ from R, particularly with ties.
+{phang}{cmd:ksmethod(auto)}: default KS probability calculation, using R's rule:
+ exact and conditional on ties with fewer than 100 pairs, asymptotic otherwise.
+ {cmd:exact} or {cmd:asymptotic} forces one calculation. Use
+ {cmd:asymptotic} to reproduce defaults from before version 0.4.0.
 {p_end}
 
 {pstd}
