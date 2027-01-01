@@ -162,9 +162,9 @@ changed by this experiment. See the report before interpreting comparisons.
 Local runtime logs, temporary test installations, generated plain-text help
 renderings, and release ZIPs are excluded from Git. The validation statements
 above describe local runs; referenced `.log` files can be regenerated using the
-bundled harnesses but are not published. Automated GitHub Actions validation
-is not enabled: the publishing login lacks the workflow permission. The
-prepared workflow remains local until that permission is available. Run
+bundled harnesses but are not published. GitHub Actions
+(`.github/workflows/tests.yml`) runs the Python checks on Linux with Python
+3.10, 3.12 and 3.14 for every push and pull request. To reproduce them, run
 `python -m unittest discover -s tests -v` and
 `python tests/verify_upstream.py` to reproduce the Python checks. Stata checks
 require a local licensed installation; the reported runs used Stata/MP 19.
