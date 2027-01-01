@@ -176,7 +176,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_stata_script_without_dunder_file(self):
         path = Path(gm_stata.__file__)
-        self.macros["engine"] = str(path)
+        self.macros["gm_script"] = str(path)
         exec(compile(path.read_text(), str(path), "exec"), {"__name__": "__main__"})
         self.assertIn("p", self.frames)
 

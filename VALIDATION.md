@@ -1,5 +1,28 @@
 # Validation record
 
+## Release 0.5.0 — 2027-01-01
+
+The Mata engine was checked in Stata/MP 19 only. Run these from the repository root:
+
+- `tests/run_mata_parity.do`: all 240 bundled random designs against R's own
+  output, once with cached distances and once in small blocks. Matches, paired-t,
+  exact KS and eQQ scores agree to 1e-9; asymptotic KS to 3.4e-5, the truncation
+  in R's own series.
+- `tests/run_cross_engine.do`: 51 further designs through both engines. Pairs,
+  weights, distances, effects and every returned matrix agree to a relative 1e-9.
+  Bootstrap KS values use different random numbers and agree within .06.
+- `tests/run_mata_only.do`: 31 search configurations, custom Mata functions,
+  error cleanup, fingerprints and run records, from a folder with no Python files.
+- `tests/run_stata.do` runs the original smoke suite through each engine.
+
+LaLonde data (445 rows, 8 covariates, population 100, 10 generations), 40 seeds:
+the worst balance p-value averaged .256 with Mata and .269 with Python, a
+difference within sampling error (standard deviation .05). On one processor a
+search averaged 2.9 and 5.0 seconds. For single fixed-weight matches on larger
+samples Mata was slower: 1.7 against 1.1 seconds with 10,000 rows.
+
+Not checked: Stata 16-18, and bootstrap KS values against R.
+
 ## Release 0.4.0 — 2026-12-31
 
 An audit compared the port with R 4.4.1 / Matching 4.10-15 on randomized designs
