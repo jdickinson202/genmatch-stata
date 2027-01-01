@@ -29,10 +29,9 @@ not established performance rankings on matching datasets.
 ## Implemented choices
 
 The port now includes `optimizer(genetic)`, `optimizer(de)`, and
-`optimizer(random)` with no new Python dependency. DE implements
+`optimizer(random)`, all in Mata. DE implements
 **DE/rand/1/bin**, deferred generation updates, bounds repair, optional integer
 rounding, and tuple comparisons for **exact lexicographic fitness ranking**.
-It does not call SciPy's scalar `differential_evolution` solver.
 `descale(.8)` is the differential mutation scale; `decrossover(.7)` is the
 binomial crossover probability. `mutation(.2)` controls only the genetic search.
 
@@ -45,11 +44,12 @@ Retain `genetic` as the default. Evaluate DE as a competing optimizer using
 multiple seeds and explicit budgets, and inspect balance, coverage, and elapsed
 time. All three backends retain the starting candidate and use the same
 matching/fitness functions. All support `domains()`, `integer`, observation
-weights, constraints, caching, and workers.
+weights, constraints, and caching.
 
 ## Executed small comparison
 
-`python examples/optimizer_comparison.py` now runs three seeds on one simulated
+This record used the earlier Python engine with its old KS scores; the scripts are
+now in `tests/python_reference/`. `optimizer_comparison.py` runs three seeds on one simulated
 100-row, three-covariate design with five balance columns. It includes the
 reference `Matching::GenMatch`/`rgenoud` route beside the native genetic, DE,
 and random searches. Every route receives population 16 and a cap of 10
@@ -93,11 +93,11 @@ This backend is outcome-blind and does not implement MALTS. It has no automatic
 holdout validation and has not been benchmarked as superior to genetic, DE,
 or rgenoud search. It returns the selected transformed design; generated Stata
 variables and their expanded weights support same-data reuse. `genmatch_gp.do`
-is a complete example. No DEAP or other new runtime dependency is required.
+is a complete example. It runs in Mata since 0.6.0.
 
 ## NSGA-II prototype experiment
 
-The standalone `gm_nsga2.py` prototype searches weights against three fixed
+The standalone `gm_nsga2` prototype searches weights against three fixed
 objectives: worst absolute SMD, dropped focal fraction, and RMS distance on
 original standardized covariates. `NSGA2_EXPERIMENT.md` reports 60 equal-budget
 runs on 15 simulated datasets plus a Stata/MP 19 demonstration. It found

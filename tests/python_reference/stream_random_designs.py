@@ -1,6 +1,6 @@
 """Flatten r_fixtures/random_designs.json.gz to one number per line for Mata.
 
-Called inside Stata by run_mata_parity.do; the order is read back there.
+Writes ../reference_values/random_designs.txt; r_parity.do reads the same order.
 """
 import gzip
 import json

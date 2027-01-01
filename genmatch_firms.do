@@ -1,5 +1,5 @@
 * Firm subsidy example: simulated teaching data, not an empirical study.
-* Requires installed genmatch and configured Python, NumPy, SciPy.
+* Requires only the installed genmatch package.
 * Frame names must be unused. Existing data stay in their own frames.
 version 16.0
 set more off

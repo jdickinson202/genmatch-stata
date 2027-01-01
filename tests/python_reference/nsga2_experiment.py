@@ -6,7 +6,7 @@ from pathlib import Path
 import sys,json,time,csv
 import dataclasses
 import numpy as np
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from gm_engine import MatchingProblem,Options
 from gm_nsga2 import measure,pareto,choose,nsga2,hypervolume,dominates
 
@@ -86,7 +86,7 @@ def main():
                 hypervolume_reference=[2,1,3],summary=summary,runs_detail=rows,
                 selection_rule="On each algorithm's discovered front: minimum worst absolute SMD among designs retaining at least 80%; tie-break RMS gap then retention. If none meets 80%, maximize retention first.",
                 note="Exploratory simulations, five independently generated datasets per scenario and one paired algorithm seed per dataset. Same candidate evaluation counts with caching and early stopping disabled. Hypervolume uses a fixed reference box and all evaluated designs for EVERY algorithm; this is not validation of causal estimation, global optimality, or a general optimizer ranking.")
-    target=Path(__file__).with_name('nsga2_experiment.json')
+    target=Path(__file__).resolve().parents[2]/'examples'/'nsga2_experiment.json'
     target.write_text(json.dumps(report,indent=2,allow_nan=False)+'\n')
     with target.with_suffix('.csv').open('w',newline='') as f:
         writer=csv.DictWriter(f,fieldnames=list(summary[0]));writer.writeheader();writer.writerows(summary)

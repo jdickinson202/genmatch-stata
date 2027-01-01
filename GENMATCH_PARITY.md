@@ -1,12 +1,12 @@
-# GenMatch feature map — 0.5.0
+# GenMatch feature map — 0.6.0
 
 The requested scope is Sekhon's **GenMatch weight search**, implemented in
 R as `Matching::GenMatch()`. The source reference is the pinned CRAN 4.10-15
 release in `upstream/Matching`. The unrelated Match inference, Matchby,
 datasets, and package-wide summary methods are outside this scope.
 
-All named GenMatch input categories have a counterpart below. The Mata engine
-covers everything except Python callbacks, `mapfunction()`, and `workers()`.
+All named GenMatch input categories except `cluster` and `balance` (parallel
+evaluation) have a counterpart below.
 This is a functional port with a replacement optimizer, not a bit-for-bit
 translation of R/rgenoud. The differences below remain part of its contract.
 
@@ -24,7 +24,7 @@ translation of R/rgenoud. The differences below remain part of its contract.
 | `fit.func="pvals"` | `objective(pvals)` | Maximizes sorted t/KS balance scores |
 | eQQ `fit.func` variants | `objective(qqmean.mean/qqmean.max/qqmedian.median/qqmedian.max/qqmax.mean/qqmax.max)` | Minimizes empirical CDF differences as implemented by GenBalanceQQ |
 | manual spelling `qqmedian.mean` | Same spelling accepted | Alias for `qqmedian.median`, matching the manual's median aggregation description |
-| custom `fit.func` | `fitfunction(module:function)` | Minimizes callable output in its returned order |
+| custom `fit.func` | `fitfunction(name)` | Minimizes the output of a Mata function in its returned order |
 | `MemoryMatrix` | Default on; `nomemory` | Caches candidate fitness only; off repeats evaluations |
 | `exact`, `caliper` | `exact()`, `caliper()` | Raw-scale exact tolerance; scalar/per-column standardized calipers |
 | `replace`, `ties` | Default on; `noreplacement`, `noties` | Fractional ties; greedy no-replacement; supports ATE in both directions |
@@ -38,11 +38,10 @@ translation of R/rgenoud. The differences below remain part of its contract.
 | `project.path` | `projectpath(filename)` | Exclusive-create JSON run record; includes populations at level 3 |
 | `paired` | Default on; `unpaired` | Source's weighted paired/Welch formulas |
 | `loss=1/2` | `loss(lexical/max)` | Full sorted vector or worst score, for p-values/SMD |
-| custom `loss` | `lossfunction(module:function)` | Aggregates unsorted t-then-KS scores; maximized, for p-values only |
+| custom `loss` | `lossfunction(name)` | Aggregates unsorted t-then-KS scores; maximized, for p-values only |
 | `data.type.integer` | `integer` | Integer candidates within per-variable bounds |
 | `restrict` | `restrict(matrix)` | Three columns: original observation i, j, distance; negative forbids, nonnegative replaces distance |
-| `cluster` | `workers(#)`; `mapfunction(module:function)` | Local threads, or an ordered map callable backed by a process/distributed pool |
-| cluster `balance` | Default dynamic local scheduling; `noloadbalance` | Static strided chunks for local workers; external mapper controls its scheduling |
+| `cluster`, cluster `balance` | None | Stata/MP uses its processors automatically; `workers()` and `noloadbalance` are accepted but ignored |
 | `...` passed to `genoud` | `optimizer()`, `mutation()`, `descale()`, `decrossover()` | Replacement search controls; arbitrary rgenoud arguments are not accepted |
 
 ## Return values
@@ -58,8 +57,7 @@ an additional focal-unit identifier. `r(ecaliper)` records raw-scale calipers.
 
 ## Intentional differences and limits
 
-- Genetic, DE and random search use Stata's RNG (NumPy's with `engine(python)`)
-  and their own operators. None
+- Genetic, DE and random search use Stata's RNG and their own operators. None
   reproduces rgenoud's same-seed trajectory, forwarded `...` arguments, or
   operator-specific settings. A stopped search is not proof of global optimality.
 - The default generation limit remains hard for backward compatibility;
@@ -89,14 +87,9 @@ an additional focal-unit identifier. `r(ecaliper)` records raw-scale calipers.
 - Custom functions receive a three-column match matrix with **1-based local
   design-sample** row IDs and a balance matrix. Custom fitness returns a finite
   scalar/vector to minimize; custom loss returns a finite scalar/vector to
-  maximize. They should be pure. Python module paths must be available in
-  Stata's configured Python; Mata functions must be defined in the session. No R code is evaluated.
-- R cluster objects and SSH host vectors are not accepted directly. An external
-  ordered map callable supplies those backends through Python. Local worker
-  equality was tested; external distributed execution was not.
+  maximize. They should be pure Mata functions, defined in the session. No R code is evaluated.
+- R cluster objects and SSH host vectors are not accepted.
 - `projectpath()` produces JSON, not `genoud.pro`, and refuses an existing file.
-  No network or remote-worker connection is made unless explicitly supplied
-  by the user's external mapper.
 
 ## Executed validation
 
@@ -104,8 +97,7 @@ The installed R Matching **4.10-15** produces deterministic match/fitness
 fixtures for ATT/ATC/ATE, observation weights, distance restrictions, scalar
 calipers, multivariate exact matching, no replacement, fixed-domain GenMatch
 p-value fitness, and six eQQ objectives.
-Python comparisons passed to 1e-12. Real **Stata/MP 19** integration tests passed
-with Python 3.14.7, NumPy 2.5.3, and SciPy 1.18.1. See `VALIDATION.md` for scope.
+The Mata engine matches R on 240 further random designs in **Stata/MP 19**. See `VALIDATION.md` for scope.
 
 ## Extension beyond R GenMatch: genetic programming
 

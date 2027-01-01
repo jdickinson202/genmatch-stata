@@ -7,7 +7,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gm_engine import MatchingProblem, Options
 
-FIXTURES = Path(__file__).resolve().parent/"r_fixtures"
+FIXTURES = Path(__file__).resolve().parents[1]/"r_fixtures"
 
 
 def scores(case):

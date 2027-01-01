@@ -8,9 +8,7 @@ capture mkdir "tests/install_plus"
 sysdir set PLUS "$GM_ROOT/tests/install_plus"
 net install genmatch, from("$GM_ROOT") replace
 cd "$GM_ROOT/tests"
-capture confirm file "C:/Python314/python.exe"
-if !_rc python set exec "C:/Python314/python.exe"
-findfile gm_gp.py
+findfile gm_engine.mata
 assert strpos("`r(fn)'", "install_plus") > 0
 findfile genmatch_gp.do
 local gp_tutorial "`r(fn)'"

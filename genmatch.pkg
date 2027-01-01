@@ -1,7 +1,7 @@
 v 3
-d genmatch-stata 0.5.0
+d genmatch-stata 0.6.0
 d Independent Stata (Mata) port of Sekhon's GenMatch weight search
-d Requires Stata 16+. Python, NumPy, SciPy only for optimizer(gp) and Python callbacks
+d Requires Stata 16+ and nothing else
 d Maintainer: jdickinson202
 d Support: https://github.com/jdickinson202/genmatch-stata/issues
 d Distribution-Date: 20270101
@@ -13,10 +13,6 @@ f gm_match.sthlp
 f gm_balance.sthlp
 f gm_load.ado
 f gm_engine.mata
-f gm_stata.py
-f gm_engine.py
-f gm_gp.py
-f gm_diagnostics.py
 F GENMATCH_PARITY.md
 F OPTIMIZERS.md
 F README.md

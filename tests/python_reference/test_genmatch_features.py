@@ -3,7 +3,6 @@ import dataclasses
 import pickle
 from pathlib import Path
 import sys
-import uuid
 import unittest
 import numpy as np
 from scipy import stats
@@ -11,7 +10,6 @@ from scipy import stats
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gm_engine import ks_measure, MatchingProblem, Options, fitness
 from gm_diagnostics import qqstats, common_support_mask
-import test_stata_adapter
 
 
 def custom_fit(rr, b):
@@ -201,74 +199,6 @@ class GenMatchFeatures(unittest.TestCase):
             with self.assertRaises(ValueError): MatchingProblem(self.x, self.tr, options=Options(integer=True), domains=domains)
         for restrict in ([[0, 1, -1]], [[1.5, 2, 0]], [[1, 1, 0]], [[1, 8, 0]], [[1, 2]]):
             with self.assertRaises(ValueError): MatchingProblem(self.x, self.tr, restrict=restrict)
-
-
-class NewAdapterFeatures(unittest.TestCase):
-    setUp = test_stata_adapter.AdapterTests.setUp
-    tearDown = test_stata_adapter.AdapterTests.tearDown
-    def test_weight_matrix_includes_ridge_and_par_stays_raw(self):
-        import gm_stata
-        self.data.values["x2"] = [v*v for v in self.data.values["x"]]
-        self.macros.update(varlist="x x2", gm_pmat="par")
-        self.matrices["W"] = [[0, 0], [0, 1]]
-        gm_stata.run()
-        ridge = np.sqrt(np.finfo(float).eps)
-        np.testing.assert_array_equal(self.matrices["ow"], [[ridge, 0], [0, 1+ridge]])
-        np.testing.assert_array_equal(self.matrices["par"], [[0, 1]])
-
-    def test_weight_metadata_balance_roundtrip(self):
-        import gm_stata
-        self.data.values["ow"] = [2, 1, 3, 2, 2, 2, 1]
-        self.macros["obsweights"] = "ow"
-        gm_stata.run()
-        original = np.array(self.matrices["ob"])
-        self.assertEqual(self.frames["p"].values["_gm_obsweight"][0], "ow")
-        self.macros["gm_action"] = "balance"
-        gm_stata.run()
-        np.testing.assert_array_equal(original, self.matrices["ob"])
-        self.data.values["ow"][0] = 4
-        with self.assertRaisesRegex(ValueError, "changed"):
-            gm_stata.run()
-
-    def test_support_original_observation_numbers(self):
-        import gm_stata
-        self.macros.update(commonsupport="commonsupport", generate="")
-        gm_stata.run()
-        self.assertEqual(self.macros["gm_support_dropped"], "2")
-        self.assertEqual(self.macros["gm_n"], "4")
-        self.assertEqual(self.frames["p"].values["treated_obs"], [2., 3.])
-        self.assertEqual(self.frames["p"].values["control_obs"], [5., 5.])
-
-    def test_restrictions_remap_noncontiguous_sample(self):
-        import gm_stata
-        self.data.values["use"] = [1, 0, 1, 1, 0, 1, 0]
-        self.matrices["R"] = [[1, 6, 0], [2, 5, -1]]
-        self.macros["restrict"] = "R"
-        gm_stata.run()
-        self.assertEqual(self.frames["p"].values["control_obs"][0], 6)
-
-    def test_de_qq_domains_and_return_sign(self):
-        import gm_stata
-        self.macros.update(weights="", optimizer="de", objective="qqmax.max",
-                           integer="integer", domains="D", gm_pmat="par", gm_vmat="value")
-        self.matrices["D"] = [[1, 4]]
-        gm_stata.run()
-        np.testing.assert_array_equal(self.matrices["value"], -np.array(self.matrices["of"]))
-        self.assertTrue(1 <= self.matrices["par"][0][0] <= 4)
-
-    def test_projectpath_record_and_no_overwrite(self):
-        import gm_stata
-        import json
-        path = Path(__file__).resolve().parent/("projectpath_" + uuid.uuid4().hex + ".json")
-        try:
-            self.macros["projectpath"] = str(path)
-            gm_stata.run()
-            self.assertEqual(json.loads(path.read_text())["par"], [1])
-            self.macros.update(pairs="p2", generate="")
-            with self.assertRaises(FileExistsError): gm_stata.run()
-            self.assertNotIn("p2", self.frames)
-        finally:
-            path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

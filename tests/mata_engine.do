@@ -1,4 +1,4 @@
-* Mata engine without Python: every search option, callbacks, cleanup, records.
+* Every search option, callbacks, cleanup, records.
 version 16.0
 clear all
 set more off
@@ -104,7 +104,8 @@ foreach wrong in "outcome(bad) weights(w1) generate(g)" "weights(W2)" "weights(W
     "domains(Dbad)" "restrict(Rbad)" "m(500)" "objective(nope)" "loss(nope)" "optimizer(nope)" ///
     "ksmethod(nope)" "fitfunction(no_such)" "popsize(3)" "caliper(1 2)" "exact(y)" ///
     "starting(1 1)" "starting(0 0 0)" "estimand(ATX)" "mutation(2)" "dtolerance(-1)" ///
-    "integer starting(1 1.5 1)" "engine(r)" "engine(mata) optimizer(gp)" "caliper(0)" {
+    "integer starting(1 1.5 1)" "engine(r)" "engine(python)" "fitfunction(module:function)" "optimizer(gp) gpdepth(7)" ///
+    "optimizer(gp) gpfeatures(0)" "optimizer(gp) gppenalty(-1)" "optimizer(gp) weights(w1)" "workers(0)" "caliper(0)" {
     capture genmatch a b c, treatment(treat) pairs(never) popsize(6) generations(1) nolog `wrong'
     local rc = _rc
     assert `rc' != 0

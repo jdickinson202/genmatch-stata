@@ -1,4 +1,4 @@
-*! genmatch 0.5.0 01jan2027
+*! genmatch 0.6.0 01jan2027
 program define genmatch, rclass
     version 16.0
     syntax varlist(min=1 numeric) [if] [in], TREATment(varname numeric) ///
@@ -13,7 +13,7 @@ program define genmatch, rclass
         NBOOTS(integer 0) KSMETHOD(string) OPTIMizer(string) INTEGER NOMEMory ///
         SOFTLimit WORKERS(integer 1) NOLOADBalance DESCALE(real .8) ///
         DECROSSover(real .7) FITFunction(string) LOSSFunction(string) ///
-        MAPFunction(string) PRINTLevel(integer 1) VERBOSE PROJECTPath(string) ///
+        PRINTLevel(integer 1) VERBOSE PROJECTPath(string) ///
         GPFeatures(integer 2) GPDepth(integer 3) GPPenalty(real .001) GPPrefix(name) ENGine(string)]
 
     if "`estimand'" == "" local estimand ATT
@@ -27,17 +27,16 @@ program define genmatch, rclass
     if "`balance'" == "" local balance `varlist'
     if "`pairs'" == "" local pairs gmpairs
     if "`gpprefix'" == "" local gpprefix gp_
-    * Python is needed only for features the Mata engine does not have.
-    local python_only = "`optimizer'" == "gp" | "`mapfunction'" != "" | ///
-        strpos("`fitfunction'`lossfunction'", ":")
-    if "`engine'" == "" local engine = cond(`python_only', "python", "mata")
-    if !inlist("`engine'", "mata", "python") {
-        di as err "engine() must be mata or python"
+    if !inlist("`engine'", "", "mata") {
+        di as err "engine(`engine') is not available: genmatch runs in Mata only since version 0.6.0"
         exit 198
     }
-    if "`engine'" == "mata" & `python_only' {
-        di as err "optimizer(gp), mapfunction(), and module:function callbacks require engine(python)"
+    if `workers' < 1 {
+        di as err "workers() must be a positive integer"
         exit 198
+    }
+    if `workers' > 1 | "`loadbalance'" != "" {
+        di as txt "note: workers() and noloadbalance are ignored; Stata/MP is used automatically"
     }
     if "`optimizer'" == "gp" {
         if "`weights'" != "" {
@@ -77,43 +76,31 @@ program define genmatch, rclass
     quietly count if !`touse'
     local excluded = r(N)
     tempname gm_wmat gm_bmat gm_fmat gm_hmat gm_cmat gm_pmat gm_vmat gm_smat gm_gmat
-    if "`engine'" == "mata" {
-        if `workers' < 1 {
-            di as err "workers() must be a positive integer"
-            exit 198
+    local gm_source `treatment' `varlist' `balance' `obsweights'
+    local gm_source : list uniq gm_source
+    gm_load
+    * The search seeds its own generator; the user's stream is put back.
+    local gm_home = c(frame)
+    local gm_rng = c(rng)
+    local gm_rngstate = c(rngstate)
+    quietly set rng mt64
+    local gm_mtstate = c(rngstate)
+    capture noisily mata: gm_run_match()
+    local gm_rc = _rc
+    quietly set rngstate `gm_mtstate'
+    quietly set rng `gm_rng'
+    quietly set rngstate `gm_rngstate'
+    if `gm_rc' {
+        * Leave nothing half-made: all these names were new when we started.
+        quietly frame change `gm_home'
+        capture frame drop `pairs'
+        if "`generate'" != "" capture drop `generate'
+        if "`optimizer'" == "gp" {
+            forvalues j = 1/`gpfeatures' {
+                capture drop `gpprefix'`j'
+            }
         }
-        if `workers' > 1 di as txt "note: workers() applies only to engine(python)"
-        local gm_source `treatment' `varlist' `balance' `obsweights'
-        local gm_source : list uniq gm_source
-        gm_load
-        quietly _datasignature `gm_source', nonames
-        local gm_signature `r(datasignature)'
-        mata: st_local("gm_rowhash", gm_rowhash(st_local("gm_source")))
-        local gm_signature `gm_signature':`gm_rowhash'
-        * The search seeds its own generator; the user's stream is put back.
-        local gm_home = c(frame)
-        local gm_rng = c(rng)
-        local gm_rngstate = c(rngstate)
-        quietly set rng mt64
-        local gm_mtstate = c(rngstate)
-        capture noisily mata: gm_run_match()
-        local gm_rc = _rc
-        quietly set rngstate `gm_mtstate'
-        quietly set rng `gm_rng'
-        quietly set rngstate `gm_rngstate'
-        if `gm_rc' {
-            * Leave nothing half-made: both names were new when we started.
-            quietly frame change `gm_home'
-            capture frame drop `pairs'
-            if "`generate'" != "" capture drop `generate'
-            exit `gm_rc'
-        }
-    }
-    else {
-        local gm_action match
-        quietly findfile gm_stata.py
-        local gm_script `"`r(fn)'"'
-        python script `"`gm_script'"'
+        exit `gm_rc'
     }
 
     if "`gm_covariates'" == "" local gm_covariates `varlist'
@@ -162,7 +149,7 @@ program define genmatch, rclass
     return local treatment "`treatment'"
     return local cmd genmatch
     return local optimizer "`optimizer'"
-    return local engine "`engine'"
+    return local engine "mata"
     di as txt "Genetic matching: " as res upper("`estimand'") ///
         as txt "; matched focal units = " as res `gm_matched' ///
         as txt "; dropped = " as res `gm_dropped'

@@ -1,11 +1,10 @@
 {smcl}
-{* *! version 0.5.0 01jan2027}{...}
+{* *! version 0.6.0 01jan2027}{...}
 {title:genmatch -- Genetic matching with automated balance optimization}
 
 {p 4 4 2}
 Independent, unofficial port of Sekhon's GenMatch weight search.
-Requires Stata 16+. Runs in Mata; R is not needed. Python, NumPy and SciPy
-are needed only for genetic programming and Python callbacks.
+Requires Stata 16+ and nothing else: everything runs in Mata.
 {p_end}
 
 {pstd}
@@ -49,36 +48,6 @@ Install the package from its folder (replace the path):
 {p_end}
 
 {phang2}{cmd:. net install genmatch, from("C:/path/to/genmatch-stata")}
-{p_end}
-
-{pstd}
-That is all you need for ordinary use. The rest of this section is only for
-{cmd:optimizer(gp)}, {cmd:mapfunction()}, {cmd:module:function} callbacks, and
-{cmd:engine(python)}, which need Python with NumPy and SciPy:
-{p_end}
-
-{phang2}{cmd:. python query}
-{p_end}
-
-{pstd}
-If Stata has not selected the right Python, set its actual executable path:
-{p_end}
-
-{phang2}{cmd:. python set exec "C:/path/to/python.exe", permanently}
-{p_end}
-
-{pstd}
-In a terminal, use that same Python executable to install the dependencies:
-{p_end}
-
-{phang2}{cmd:"C:/path/to/python.exe" -m pip install numpy scipy}
-{p_end}
-
-{pstd}
-Back in Stata, check the installation:
-{p_end}
-
-{phang2}{cmd:. python: import numpy, scipy; print(numpy.__version__, scipy.__version__)}
 {p_end}
 
 {marker first}{...}
@@ -358,12 +327,6 @@ weights below are only for teaching; this is not complex-survey inference.
 {marker problems}{...}
 {title:Common problems and the quick fix}
 
-{phang}{bf:Python cannot import numpy or scipy.} This affects only the optional
- Python features. Run {cmd:python query}.
- Install the libraries into the executable Stata actually uses, not another
- Python installation on your computer.
-{p_end}
-
 {phang}{bf:Frame already exists.} Give the next run a new name, such as
  {cmd:pairs(run2_pairs)}. Only drop an old frame if you no longer need it.
 {p_end}
@@ -613,11 +576,10 @@ holdout-validation procedure or matching standard-error estimator built into GP.
 {cmd:obsweights(}{it:varname}{cmd:)} {cmd:commonsupport}
 {cmd:restrict(}{it:matrix}{cmd:)} {cmd:domains(}{it:matrix}{cmd:)}
 {cmd:optimizer(genetic|de|random|gp)} {cmd:integer} {cmd:nomemory} {cmd:softlimit}
-{cmd:workers(}{it:#}{cmd:)} {cmd:noloadbalance}
 {cmd:nboots(}{it:#}{cmd:)} {cmd:ksmethod(auto|exact|asymptotic)}
 {cmd:tolerance(}{it:#}{cmd:)} {cmd:descale(}{it:#}{cmd:)} {cmd:decrossover(}{it:#}{cmd:)}
-{cmd:fitfunction(}{it:module:function}{cmd:)} {cmd:lossfunction(}{it:module:function}{cmd:)}
-{cmd:mapfunction(}{it:module:function}{cmd:)} {cmd:printlevel(}{it:0|1|2|3}{cmd:)}
+{cmd:fitfunction(}{it:name}{cmd:)} {cmd:lossfunction(}{it:name}{cmd:)}
+{cmd:printlevel(}{it:0|1|2|3}{cmd:)}
 {cmd:verbose} {cmd:projectpath(}{it:newfile.json}{cmd:)}
 {cmd:gpfeatures(}{it:#}{cmd:)} {cmd:gpdepth(}{it:#}{cmd:)}
 {cmd:gppenalty(}{it:#}{cmd:)} {cmd:gpprefix(}{it:name}{cmd:)}]
@@ -701,8 +663,8 @@ than breaking ties using the remaining scores.
 implemented as empirical CDF gaps in R's GenBalanceQQ source. The .max variants
 use lexical ranking across balance columns. {cmd:fitfunction(name)}
 minimizes a custom finite scalar/vector; {cmd:lossfunction(name)}
-maximizes a custom aggregation of unsorted t-then-KS p-scores. A plain name is a
-Mata function; {cmd:module:function} names a Python function. Callbacks receive
+maximizes a custom aggregation of unsorted t-then-KS p-scores. Both name a
+Mata function that you have defined. They receive
 a three-column match matrix with 1-based local design-sample row IDs (treated,
 control, weight) and a balance matrix (fitness), or the p-score vector (loss).
 {p_end}
@@ -734,17 +696,12 @@ default before version 0.4.0. {cmd:tolerance()} sets
 numerical tolerance separately from {cmd:dtolerance()}.
 {p_end}
 
-{pstd}{cmd:engine(mata)} is the default. {cmd:engine(python)} runs the same matching
-and scoring in Python, and is chosen automatically when an option needs it.
-Both give the same result for fixed weights. Searches draw different random
-numbers, so one seed can select different weights in each engine. Use
-{cmd:engine(python)} to repeat searches made before version 0.5.0.
+{pstd}Stata/MP uses its processors automatically. {cmd:workers()} and
+{cmd:noloadbalance}, from versions that used Python, are accepted but ignored.
+Searches with one seed can differ from those made before version 0.5.0.
 {p_end}
 
-{pstd}In Python, {cmd:workers()} uses local threads and {cmd:noloadbalance} selects static
-chunks; Mata ignores both. {cmd:mapfunction(module:function)} supplies an ordered Python map
-backend; R cluster objects and automatic SSH setup are not accepted.
-{cmd:printlevel(0)} is quiet; 1 shows generations (default); 2 adds population
+{pstd}{cmd:printlevel(0)} is quiet; 1 shows generations (default); 2 adds population
 information; 3 adds debugging output;
 {cmd:verbose} shows each evaluated score. {cmd:projectpath()} writes JSON and
 refuses an existing file; level 3 includes population records.
@@ -790,11 +747,9 @@ without fractional weights. Balance p-scores are not tests of identification.
 
 {title:Setup, compatibility and validation}
 
-{pstd}Ordinary use needs only Stata. For the optional Python features, use
-{cmd:python query} and {cmd:python set exec} to configure an interpreter with
-NumPy and SciPy. See the included README.md.
-Observation weights, bootstrap KS, custom fitness, constraints and parallel
-evaluation are implemented. Bias adjustment, matching SEs and general full
+{pstd}Only Stata is needed.
+Observation weights, bootstrap KS, custom fitness and constraints
+are implemented. Bias adjustment, matching SEs and general full
 distance matrices belong to the broader Matching package and are outside this
 GenMatch-only scope. Real Stata/MP 19 integration and selected deterministic R
 Matching 4.10-15 fixtures passed. GENMATCH_PARITY.md lists exact feature

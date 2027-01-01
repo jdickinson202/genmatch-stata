@@ -1,9 +1,9 @@
-*! gm_engine.mata 0.5.0 01jan2027
+*! gm_engine.mata 0.6.0 01jan2027
 * Mata engine for genmatch-stata: matching, balance, and weight search.
 * Copyright (C) 2026-2027 genmatch-stata contributors. GPL-3.0-only.
 *
 * Loaded on demand by genmatch.ado and gm_balance.ado (see gm_load.ado).
-* gm_engine.py is the reference implementation; both follow R Matching 4.10-15.
+* Follows R Matching 4.10-15.
 *
 * Conventions
 *   Missing (.) marks a forbidden pair in a distance matrix.
@@ -24,6 +24,7 @@ struct gm_problem {
     string scalar  estimand, objective, loss, optimizer, ksmethod
     real scalar    m, repl, ties, tol, ntol, ks, paired, nboots, seed
     real scalar    pop, gens, wait, mutation, integer, memory, hard, descale, decross
+    real scalar    gpfeatures, gpdepth, gppenalty, gpmax    // optimizer(gp) only
     real rowvector cal
     real matrix    dom
     pointer(function) scalar fitf, lossf
@@ -48,9 +49,12 @@ struct gm_result {
     real matrix    bal, hist
     real scalar    gen, evals, converged
     string colvector pops   // JSON records, only when requested
+    string rowvector trees  // optimizer(gp): features, their values, penalized score
+    real matrix    features
+    real rowvector selection
 }
 
-real scalar gm_engine_version() return(500)
+real scalar gm_engine_version() return(600)
 
 void gm_fail(string scalar msg)
 {
@@ -69,7 +73,7 @@ void gm_validate(struct gm_problem scalar P)
     if (!anyof(("ATT","ATC","ATE"), P.estimand)) gm_fail("estimand must be ATT, ATC, or ATE")
     if (!anyof((qq, "pvals", "smd", "custom"), P.objective) |
         !anyof(("lexical","max","custom"), P.loss)) gm_fail("invalid objective or loss")
-    if (!anyof(("genetic","de","random"), P.optimizer)) gm_fail("optimizer must be genetic, de, random, or gp")
+    if (!anyof(("genetic","de","random","gp"), P.optimizer)) gm_fail("optimizer must be genetic, de, random, or gp")
     if (!anyof(("auto","asymptotic","exact"), P.ksmethod)) gm_fail("ksmethod must be asymptotic, auto, or exact")
     if (P.m < 1)     gm_fail("m must be a positive integer")
     if (P.pop < 4)   gm_fail("population must be at least 4")
@@ -83,6 +87,11 @@ void gm_validate(struct gm_problem scalar P)
     if (!(P.decross >= 0 & P.decross <= 1)) gm_fail("decrossover must be between zero and one")
     if (!(P.mutation >= 0 & P.mutation <= 1)) gm_fail("mutation must be between zero and one")
     if (!(P.tol >= 0 & P.tol < .) | !(P.ntol > 0 & P.ntol < .)) gm_fail("tolerances must be nonnegative/positive respectively")
+    if (P.optimizer == "gp") {
+        if (!anyof(1..10, P.gpfeatures)) gm_fail("gpfeatures must be an integer from 1 to 10")
+        if (!anyof(1..6, P.gpdepth))     gm_fail("gpdepth must be an integer from 1 to 6")
+        if (!(P.gppenalty >= 0 & P.gppenalty < .)) gm_fail("gppenalty must be finite and nonnegative")
+    }
 }
 
 // Precompute everything that does not depend on the candidate weights.
@@ -660,21 +669,67 @@ real matrix gm_score_all(struct gm_problem scalar P, real matrix W, transmorphic
             s = gm_score(P, W[i,.])
             evals++
             if (P.memory) asarray(A, W[i,.], s)
-            if (show) printf("{txt}evaluation %g: %s\n", evals, invtokens(strofreal(s, "%9.0g")))
+            gm_show_score(evals, s, show)
         }
-        if (cols(s) > 1) {
-            if (len < .) {
-                if (cols(s) != len) gm_fail("custom fitness/loss returned inconsistent vector lengths")
-            }
-            else {
-                len = cols(s)
-                S = S, J(rows(S), len - cols(S), 0)
-            }
-            S[i,.] = s
-        }
-        else S[i,1] = -1
+        gm_store_score(S, i, s, len)
     }
     return(S)
+}
+
+void gm_show_score(real scalar evals, real rowvector s, real scalar show)
+{
+    if (show) printf("{txt}evaluation %g: %s\n", evals, invtokens(strofreal(s, "%9.0g")))
+}
+
+// Put a score in row i of S; the first usable score fixes the number of columns.
+void gm_store_score(real matrix S, real scalar i, real rowvector s, real scalar len)
+{
+    if (cols(s) < 2) {
+        S[i,1] = -1
+        return
+    }
+    if (len >= .) {
+        len = cols(s)
+        S = S, J(rows(S), len - cols(S), 0)
+    }
+    if (cols(s) != len) gm_fail("custom fitness/loss returned inconsistent vector lengths")
+    S[i,.] = s
+}
+
+// Rows of S from best to worst; order() needs negative numbers for descending keys.
+real colvector gm_ranking(real matrix S)
+    return(order((S, (1::rows(S))), ((-1..-cols(S)), cols(S)+1)))
+
+// Search bounds and a valid starting point.
+real rowvector gm_bounds(struct gm_problem scalar P, real rowvector start0,
+                         real rowvector low, real rowvector high)
+{
+    real rowvector start
+
+    low = P.dom[.,1]'; high = P.dom[.,2]'
+    if (P.integer) { low = ceil(low); high = floor(high); }
+    start = cols(start0) ? start0 : gm_start(low, high)
+    if (cols(start) != P.k) gm_fail("starting() must have one value per matching covariate")
+    if (any(start :< low) | any(start :> high) | !any(start :> 0)) gm_fail("starting weights must be within the search bounds and not all zero")
+    if (P.integer & any(start :!= round(start))) gm_fail("starting weights must be integers for integer search")
+    return(start)
+}
+
+// Add a generation to the history, and show or record it if asked.
+void gm_report(struct gm_result scalar R, real scalar g, real rowvector best, real matrix W,
+               real matrix S, real scalar printlevel, real scalar record)
+{
+    real scalar ok
+
+    ok = best[1] >= 0
+    R.hist = R.hist \ (g, (ok ? best[2] : .), (ok ? R.mt.nanch : 0), R.evals)
+    if (printlevel >= 2) gm_show_population(S)
+    if (record) R.pops = R.pops \ gm_json_population(g, W, S)
+    if (printlevel) {
+        printf("{txt}generation %3.0f: worst fitness = %9.0g; matched focal units = %g\n",
+               g, (ok ? best[2] : .), (ok ? R.mt.nanch : 0))
+        displayflush()
+    }
 }
 
 // Round half to even, as R and NumPy do.
@@ -742,13 +797,7 @@ struct gm_result scalar gm_optimize(struct gm_problem scalar P, real rowvector s
     real scalar    i, g, len, stale, elite, show, ok
     transmorphic   A
 
-    low = P.dom[.,1]'; high = P.dom[.,2]'
-    if (P.integer) { low = ceil(low); high = floor(high); }
-    start = cols(start0) ? start0 : gm_start(low, high)
-    if (cols(start) != P.k) gm_fail("starting() must have one value per matching covariate")
-    if (any(start :< low) | any(start :> high) | !any(start :> 0)) gm_fail("starting weights must be within the search bounds and not all zero")
-    if (P.integer & any(start :!= round(start))) gm_fail("starting weights must be integers for integer search")
-
+    start = gm_bounds(P, start0, low, high)
     rseed(P.seed)
     show = verbose | printlevel == 3
     A = asarray_create("real", P.k)
@@ -759,8 +808,7 @@ struct gm_result scalar gm_optimize(struct gm_problem scalar P, real rowvector s
     len = .; stale = 0; g = 0; best = J(1, 0, .)
     S = gm_score_all(P, W, A, R.evals, len, show)
     while (1) {
-        // order() needs negative column numbers for descending keys
-        o = order((S, (1::P.pop)), ((-1..-cols(S)), cols(S)+1))
+        o = gm_ranking(S)
         if (!cols(best) | cols(best) < cols(S)) ok = 1
         else ok = gm_better(S[o[1],.], best)
         if (ok) {
@@ -770,15 +818,7 @@ struct gm_result scalar gm_optimize(struct gm_problem scalar P, real rowvector s
             stale = 0
         }
         else if (g > 0) stale++
-        ok = best[1] >= 0
-        R.hist = R.hist \ (g, (ok ? best[2] : .), (ok ? R.mt.nanch : 0), R.evals)
-        if (printlevel >= 2) gm_show_population(S)
-        if (record) R.pops = R.pops \ gm_json_population(g, W, S)
-        if (printlevel) {
-            printf("{txt}generation %3.0f: worst fitness = %9.0g; matched focal units = %g\n",
-                   g, (ok ? best[2] : .), (ok ? R.mt.nanch : 0))
-            displayflush()
-        }
+        gm_report(R, g, best, W, S, printlevel, record)
         if (stale >= P.wait | (P.hard & g >= P.gens)) break
 
         if (P.optimizer == "de") {
@@ -845,6 +885,351 @@ void gm_show_population(real matrix S)
            min(S[i,2]), mean(S[i,2]), max(S[i,2]), rows(i))
 }
 
+// ------------------------------------------------- genetic programming
+//
+// A learned feature is an expression tree over the standardized covariates,
+// stored as its prefix words: "mul x1 square x2" is x1*(x2^2), and "" is an
+// unused slot. Words are data and are never run as code. Every operation is
+// protected and clipped to +/-1e6. The balance checklist, calipers and exact
+// matching always refer to the original variables.
+
+real scalar gm_arity(string scalar op)
+{
+    if (anyof(("square","abs","logabs","sqrtabs","neg"), op)) return(1)
+    return(anyof(("add","sub","mul","ratio"), op) ? 2 : 0)
+}
+
+// Last word of the subtree that starts at word p.
+real scalar gm_tree_end(string rowvector t, real scalar p)
+{
+    real scalar i, need
+
+    need = 1
+    for (i=p; need; i++) need = need - 1 + gm_arity(t[i])
+    return(i-1)
+}
+
+// Number of operations above word p.
+real scalar gm_tree_level(string rowvector t, real scalar p)
+{
+    real scalar q, level
+
+    level = 0
+    for (q=1; q<p; q++) level = level + (gm_tree_end(t, q) >= p)
+    return(level)
+}
+
+real scalar gm_tree_depth(string rowvector t)
+{
+    real scalar p, depth
+
+    depth = 0
+    for (p=1; p<=cols(t); p++) depth = max((depth, gm_tree_level(t, p)))
+    return(depth)
+}
+
+real scalar gm_tree_nodes(string rowvector trees)
+    return(cols(tokens(invtokens(trees))))
+
+// Swap the subtree at word p of t for the words in s.
+string rowvector gm_tree_swap(string rowvector t, real scalar p, string rowvector s)
+{
+    real scalar e
+
+    e = gm_tree_end(t, p)
+    return((p > 1 ? t[|1 \ p-1|] : J(1,0,"")), s, (e < cols(t) ? t[|e+1 \ cols(t)|] : J(1,0,"")))
+}
+
+string scalar gm_tree_random(real scalar k, real scalar remaining)
+{
+    string rowvector ops
+    string scalar    op
+
+    if (remaining <= 0 | runiform(1,1) < .25) {
+        return(runiform(1,1) < .95 ? "x" + strofreal(runiformint(1,1,1,k)) : "one")
+    }
+    if (runiform(1,1) < .5) {
+        ops = ("square","abs","logabs","sqrtabs","neg")
+        return(ops[runiformint(1,1,1,5)] + " " + gm_tree_random(k, remaining-1))
+    }
+    ops = ("add","sub","mul","ratio")
+    op  = ops[runiformint(1,1,1,4)]
+    op  = op + " " + gm_tree_random(k, remaining-1)
+    return(op + " " + gm_tree_random(k, remaining-1))
+}
+
+// "mul x1 square x2" -> "mul(z_age,square(z_income))"; p advances word by word.
+string scalar gm_tree_text(string rowvector t, real scalar p, string rowvector names)
+{
+    string scalar op, s
+
+    op = t[p]
+    p++
+    if (op == "one") return("1")
+    if (!gm_arity(op)) return("z_" + names[strtoreal(substr(op, 2, .))])
+    s = op + "(" + gm_tree_text(t, p, names)
+    if (gm_arity(op) == 2) s = s + "," + gm_tree_text(t, p, names)
+    return(s + ")")
+}
+
+// Values of a tree, working backwards through its words with a stack.
+real colvector gm_tree_values(string rowvector t, real matrix z)
+{
+    real matrix    S
+    real colvector a, b
+    real scalar    i, n
+
+    S = J(rows(z), 0, .)
+    for (i=cols(t); i>=1; i--) {
+        n = gm_arity(t[i])
+        if (n == 0) {
+            S = (t[i] == "one" ? J(rows(z), 1, 1) : z[., strtoreal(substr(t[i], 2, .))]), S
+            continue
+        }
+        a = S[.,1]
+        if (n == 2) {
+            b = S[.,2]
+            if      (t[i] == "add") a = a + b
+            else if (t[i] == "sub") a = a - b
+            else if (t[i] == "mul") a = a :* b
+            else                    a = a :/ (1 :+ abs(b))
+        }
+        else if (t[i] == "square")  a = a :* a
+        else if (t[i] == "abs")     a = abs(a)
+        else if (t[i] == "logabs")  a = ln1p(abs(a))
+        else if (t[i] == "sqrtabs") a = sqrt(abs(a))
+        else                        a = -a
+        a = gm_limit(a)
+        S = cols(S) > n ? (a, S[|1,n+1 \ .,.|]) : a
+    }
+    return(S[.,1])
+}
+
+real matrix gm_limit(real matrix a)
+    return((abs(a) :<= 1e6) :* a + (abs(a) :> 1e6) :* sign(a) :* 1e6)
+
+// Add the features in use to the matching problem: Q is P with more columns.
+// Returns 0 if a feature in use is constant. w loses its unused entries.
+real scalar gm_gp_design(struct gm_problem scalar P, real rowvector weights, string rowvector trees,
+                         struct gm_problem scalar Q, real rowvector w, string rowvector used,
+                         real matrix F)
+{
+    real scalar    j, v, mu, va
+    real colvector f, d
+
+    Q = P
+    w = weights[|1 \ P.k|]
+    used = J(1, 0, "")
+    F = J(P.n, 0, .)
+    for (j=1; j<=cols(trees); j++) {
+        if (trees[j] == "" | weights[P.k+j] == 0) continue
+        f  = gm_tree_values(tokens(trees[j]), gm_limit(P.z))
+        mu = mean(f, P.ow)
+        va = mean((f :- mu):^2, P.ow)
+        if (sqrt(va) <= max((P.ntol, 1e-12*max(abs(f))))) return(0)
+        F = F, f
+        used = used, trees[j]
+        w = w, weights[P.k+j]
+        f = (f :- mu) :/ sqrt(va*P.n/(P.n-1))
+        Q.z = Q.z, f
+        for (v=1; v<=2; v++) {
+            if (P.sq[v] == NULL) continue
+            d = rowshape(gm_gap(f[*P.foc[v]], f[*P.can[v]]), rows(*P.sq[v]))
+            Q.sq[v] = &(*Q.sq[v], d:*d)
+        }
+    }
+    Q.x = P.x, F
+    Q.k = P.k + cols(F)
+    Q.cal = P.cal, J(1, cols(F), .)     // no caliper on learned features
+    return(1)
+}
+
+// The ordinary score, less a charge for each word in the features used.
+real rowvector gm_gp_score(struct gm_problem scalar P, real rowvector weights, string rowvector trees)
+{
+    struct gm_problem scalar Q
+    real rowvector   w, s
+    string rowvector used
+    real matrix      F
+
+    if (!gm_gp_design(P, weights, trees, Q, w, used, F)) return(-1)
+    s = gm_score(Q, w)
+    if (cols(s) < 2) return(s)
+    return((s[1], s[|2 \ cols(s)|] :- P.gppenalty*gm_tree_nodes(used)))
+}
+
+real matrix gm_gp_score_all(struct gm_problem scalar P, real matrix W, string matrix trees,
+                            transmorphic A, real scalar evals, real scalar len, real scalar show)
+{
+    real scalar    i
+    real rowvector s
+    real matrix    S
+    string scalar  key
+
+    S = J(rows(W), max((1, len)), 0)
+    for (i=1; i<=rows(W); i++) {
+        key = invtokens(strofreal(W[i,.], "%21x")) + "|" + invtokens(trees[i,.], "|")
+        if (P.memory & asarray_contains(A, key)) s = asarray(A, key)
+        else {
+            s = gm_gp_score(P, W[i,.], trees[i,.])
+            evals++
+            if (P.memory) asarray(A, key, s)
+            gm_show_score(evals, s, show)
+        }
+        gm_store_score(S, i, s, len)
+    }
+    return(S)
+}
+
+// Bounds apply to every weight; at least one original covariate stays in use.
+real rowvector gm_gp_repair(struct gm_problem scalar P, real rowvector w0,
+                            real rowvector low, real rowvector high)
+{
+    real rowvector w, j
+    real scalar    i
+
+    w = gm_clip(w0, low, high)
+    if (P.integer) w = round(w)
+    if (!any(w[|1 \ P.k|] :> 0)) {
+        j = selectindex(high[|1 \ P.k|] :> 0)
+        i = j[runiformint(1, 1, 1, cols(j))]
+        w[i] = high[i]
+    }
+    return(w)
+}
+
+void gm_gp_random(struct gm_problem scalar P, real rowvector low, real rowvector high,
+                  real rowvector w, string rowvector t)
+{
+    real scalar j
+
+    w = P.integer ? low + floor(runiform(1,cols(low)) :* (high-low:+1)) :
+                    low + runiform(1,cols(low)) :* (high-low)
+    w = gm_gp_repair(P, w, low, high)
+    t = J(1, P.gpfeatures, "")
+    for (j=1; j<=P.gpfeatures; j++) t[j] = gm_tree_random(P.k, P.gpdepth)
+}
+
+// One slot of a child: inherit a tree, maybe exchange a subtree, maybe mutate.
+// A mutated slot whose weight is zero also gets a new weight.
+string scalar gm_gp_breed(struct gm_problem scalar P, string scalar a, string scalar b,
+                          real scalar w, real scalar top)
+{
+    string rowvector t, d, c
+    real scalar      p, q
+
+    t = tokens(runiform(1,1) < .5 ? a : b)
+    d = tokens(b)
+    if (cols(t) & cols(d)) {
+        if (runiform(1,1) < .5) {
+            p = runiformint(1, 1, 1, cols(t))
+            q = runiformint(1, 1, 1, cols(d))
+            c = gm_tree_swap(t, p, d[|q \ gm_tree_end(d, q)|])
+            if (gm_tree_depth(c) <= P.gpdepth) t = c
+        }
+    }
+    if (runiform(1,1) < P.mutation | (!cols(t) & runiform(1,1) < .25)) {
+        if (!cols(t)) t = "x" + strofreal(runiformint(1, 1, 1, P.k))
+        p = runiformint(1, 1, 1, cols(t))
+        t = gm_tree_swap(t, p, tokens(gm_tree_random(P.k, P.gpdepth - gm_tree_level(t, p))))
+        if (w == 0) w = runiform(1,1)*top
+    }
+    return(invtokens(t))
+}
+
+// Evolve weights and features together. On return P includes the features.
+struct gm_result scalar gm_gp_optimize(struct gm_problem scalar P, real rowvector start0,
+                                       real scalar printlevel, real scalar verbose, real scalar record)
+{
+    struct gm_result scalar  R
+    struct gm_problem scalar Q
+    real rowvector   low, high, start, best, bw, w, mask
+    string rowvector bt, t, used
+    real matrix      W, N, S, F
+    string matrix    G, H
+    real colvector   o, rank
+    real scalar      i, j, g, p1, p2, len, stale, elite, show, ok
+    transmorphic     A
+
+    start = gm_bounds(P, start0, low, high)
+    low  = low,  J(1, P.gpfeatures, 0)
+    high = high, J(1, P.gpfeatures, P.integer ? floor(P.gpmax) : P.gpmax)
+    rseed(P.seed)
+    show = verbose | printlevel == 3
+    A = asarray_create()
+    W = J(P.pop, cols(low), 0)
+    G = J(P.pop, P.gpfeatures, "")
+    W[1,.] = start, J(1, P.gpfeatures, 0)           // plain GenMatch is always a candidate
+    for (i=2; i<=P.pop; i++) {
+        gm_gp_random(P, low, high, w=., t="")
+        W[i,.] = w; G[i,.] = t
+    }
+    // Begin with the squares of the covariates among the candidates.
+    for (i=2; i<=min((P.pop, P.k+1)); i++) {
+        W[i,.] = start, min((1, high[P.k+1])), J(1, P.gpfeatures-1, 0)
+        G[i,.] = "square x" + strofreal(i-1), J(1, P.gpfeatures-1, "")
+    }
+    R.evals = 0; R.hist = J(0, 4, .); R.pops = J(0, 1, "")
+    len = .; stale = 0; g = 0; best = J(1, 0, .)
+    elite = max((1, floor(P.pop/10)))
+    while (1) {
+        S = gm_gp_score_all(P, W, G, A, R.evals, len, show)
+        o = gm_ranking(S)
+        if (!cols(best) | cols(best) < cols(S)) ok = 1
+        else ok = gm_better(S[o[1],.], best)
+        if (ok) {
+            best = S[o[1],.]
+            bw = W[o[1],.]; bt = G[o[1],.]
+            if (best[1] >= 0) {
+                (void) gm_gp_design(P, bw, bt, Q, w, used, F)
+                R.mt = gm_match_w(Q, w)
+            }
+            stale = 0
+        }
+        else if (g > 0) stale++
+        gm_report(R, g, best, W, S, printlevel, record)
+        if (stale >= P.wait | (P.hard & g >= P.gens)) break
+
+        rank = invorder(o)
+        N = W; H = G
+        N[|1,1 \ elite,.|] = W[o[|1 \ elite|], .]
+        H[|1,1 \ elite,.|] = G[o[|1 \ elite|], .]
+        for (i=elite+1; i<=P.pop; i++) {
+            if (runiform(1,1) < .1) {
+                gm_gp_random(P, low, high, w, t)
+                N[i,.] = w; H[i,.] = t
+                continue
+            }
+            p1 = o[min(rank[gm_three(P.pop, 0)'])]
+            p2 = o[min(rank[gm_three(P.pop, 0)'])]
+            mask = runiform(1, cols(low)) :< .5
+            w    = mask :* W[p1,.] + !mask :* W[p2,.]
+            mask = runiform(1, cols(low)) :< P.mutation
+            w    = w + mask :* rnormal(1, cols(low), 0, 1) :* (high-low) :* .15
+            for (j=1; j<=P.gpfeatures; j++) {
+                ok = w[P.k+j]
+                H[i,j] = gm_gp_breed(P, G[p1,j], G[p2,j], ok, high[P.k+j])
+                w[P.k+j] = ok
+            }
+            N[i,.] = gm_gp_repair(P, w, low, high)
+        }
+        W = N; G = H
+        g++
+    }
+    if (best[1] < 0) gm_fail("no GP candidate produced at least two matched focal observations")
+    (void) gm_gp_design(P, bw, bt, Q, w, used, F)
+    P = Q
+    R.w = w
+    R.trees = used
+    R.features = F
+    R.selection = best[|2 \ cols(best)|]
+    R.fit = gm_fitness(P, R.mt)
+    R.bal = gm_table(P, R.mt)
+    R.gen = g
+    R.converged = stale >= P.wait
+    return(R)
+}
+
 // --------------------------------------------------------- Stata layer
 
 pointer(function) scalar gm_callback(string scalar name, string scalar option)
@@ -852,6 +1237,7 @@ pointer(function) scalar gm_callback(string scalar name, string scalar option)
     pointer(function) scalar f
 
     if (name == "") return(NULL)
+    if (strpos(name, ":")) gm_fail(option + "() takes the name of a Mata function; Python functions are no longer supported")
     f = findexternal(name + "()")
     if (f == NULL) gm_fail(option + "(): Mata function " + name + "() not found")
     return(f)
@@ -876,6 +1262,10 @@ void gm_options(struct gm_problem scalar P)
     P.mutation = strtoreal(st_local("mutation"))
     P.descale  = strtoreal(st_local("descale"))
     P.decross  = strtoreal(st_local("decrossover"))
+    P.gpfeatures = strtoreal(st_local("gpfeatures"))
+    P.gpdepth    = strtoreal(st_local("gpdepth"))
+    P.gppenalty  = strtoreal(st_local("gppenalty"))
+    P.gpmax      = strtoreal(st_local("maxweight"))
     P.repl    = st_local("noreplacement") == ""
     P.ties    = st_local("noties") == ""
     P.ks      = st_local("noks") == ""
@@ -931,8 +1321,53 @@ real rowvector gm_fixed_weights(string scalar name, real scalar k)
 }
 
 // Detects changed values or row order; _datasignature alone ignores order.
-string scalar gm_rowhash(string scalar vars)
-    return(strofreal(hash1(st_data(., tokens(vars)), ., 2), "%15.0f"))
+string scalar gm_sign(string scalar vars)
+{
+    stata("quietly _datasignature " + vars + ", nonames")
+    return(st_global("r(datasignature)") + ":" +
+           strofreal(hash1(st_data(., tokens(vars)), ., 2), "%15.0f"))
+}
+
+// Learned features become variables, so that gm_match can reuse the design.
+// Returns the names of all matching covariates.
+string rowvector gm_gp_save(struct gm_problem scalar P, struct gm_result scalar R,
+                            string rowvector xv, real colvector sample)
+{
+    string rowvector names, text
+    real matrix      scaling
+    real colvector   v
+    real scalar      j, k, p
+
+    k = cols(xv)
+    scaling = mean(P.x[|1,1 \ .,k|], P.ow)
+    scaling = (scaling \ sqrt(mean((P.x[|1,1 \ .,k|] :- scaling):^2, P.ow) :* (P.n/(P.n-1))))'
+    names = text = J(1, cols(R.trees), "")
+    for (j=1; j<=cols(names); j++) {
+        names[j] = st_local("gpprefix") + strofreal(j)
+        text[j]  = gm_tree_text(tokens(R.trees[j]), p=1, xv)
+        v = J(st_nobs(), 1, .)
+        v[sample] = R.features[.,j]
+        st_store(., st_addvar("double", names[j]), v)
+        st_varlabel(names[j], substr("GP: " + text[j], 1, 80))
+    }
+    printf("{txt}GP selected %g learned features (%g expression nodes).\n", cols(names), gm_tree_nodes(R.trees))
+    for (j=1; j<=cols(names); j++) printf("{txt}%s = %s\n", names[j], text[j])
+    st_matrix(st_local("gm_smat"), scaling)
+    st_matrix(st_local("gm_gmat"), gm_finite(R.selection))
+    st_local("gm_gp_features", invtokens(names))
+    st_local("gm_gp_expressions", invtokens(text))
+    st_local("gm_gp_nodes", strofreal(gm_tree_nodes(R.trees)))
+    st_local("gm_gp_json", "{" + gm_json_key("input_covariates") + gm_json_names(xv) + ", " +
+        gm_json_key("features") + gm_json_names(names) + ", " +
+        gm_json_key("expressions") + gm_json_names(text) + ", " +
+        gm_json_key("scaling") + gm_json_mat(scaling) + ", " +
+        gm_json_key("nodes") + gm_json_num(gm_tree_nodes(R.trees)) + ", " +
+        gm_json_key("penalty") + gm_json_num(P.gppenalty) + ", " +
+        gm_json_key("selection_score") + gm_json_vec(R.selection) + "}")
+    st_local("gm_covariates", invtokens((xv, names)))
+    st_local("gm_source", invtokens((tokens(st_local("gm_source")), names)))
+    return((xv, names))
+}
 
 void gm_run_match()
 {
@@ -999,7 +1434,9 @@ void gm_run_match()
         if (!anyof((0,1,2,3), level)) gm_fail("printlevel() must be 0, 1, 2, or 3")
         if (st_local("nolog") != "") level = 0
         record = level == 3 & path != ""
-        R = gm_optimize(P, strtoreal(tokens(st_local("starting"))), level, st_local("verbose") != "", record)
+        v = strtoreal(tokens(st_local("starting")))
+        if (P.optimizer == "gp") R = gm_gp_optimize(P, v, level, st_local("verbose") != "", record)
+        else                     R = gm_optimize(P, v, level, st_local("verbose") != "", record)
     }
     gm_sort_pairs(R.mt)
 
@@ -1029,6 +1466,8 @@ void gm_run_match()
     st_local("gm_support_dropped", strofreal(drops, "%15.0f"))
     st_local("gm_wn", strofreal(sum(R.mt.w), "%21x"))
 
+    if (P.optimizer == "gp") xv = gm_gp_save(P, R, xv, sample)
+    st_local("gm_signature", gm_sign(st_local("gm_source")))
     if (path != "") gm_json_write(path, P, R, xv, bv, sample)
     if (st_local("generate") != "") {
         use = J(st_nobs(), 1, 0)
@@ -1060,6 +1499,10 @@ void gm_pair_frame(struct gm_matches scalar M, real colvector sample,
     st_sstore(1, "_gm_sample", invtokens(strofreal(sample', "%15.0f")))
     st_sstore(1, "_gm_treat", treat)
     st_sstore(1, "_gm_obsweight", owv)
+    if (st_local("gm_gp_json") != "") {
+        (void) st_addvar("strL", "_gm_gp")
+        st_sstore(1, "_gm_gp", st_local("gm_gp_json"))
+    }
     st_varlabel("distance", "Squared distance in standardized matching covariates")
     st_varlabel("pair_weight", "Focal unit weight divided among its neighbors")
     st_framecurrent(home)
@@ -1152,7 +1595,7 @@ string scalar gm_json_mat(real matrix A)
 }
 
 string scalar gm_json_names(string rowvector s)
-    return("[" + invtokens(char(34) :+ s :+ char(34), ",") + "]")
+    return(cols(s) ? "[" + invtokens(char(34) :+ s :+ char(34), ",") + "]" : "[]")
 
 string scalar gm_json_key(string scalar key)
     return(char(34) + key + char(34) + ": ")
@@ -1186,6 +1629,7 @@ void gm_json_write(string scalar path, struct gm_problem scalar P, struct gm_res
     fput(fh, gm_json_key("evaluations") + gm_json_num(R.evals) + ",")
     fput(fh, gm_json_key("converged") + (R.converged ? "true" : "false") + ",")
     fput(fh, gm_json_key("source_signature") + char(34) + st_local("gm_signature") + char(34) + ",")
+    if (st_local("gm_gp_json") != "") fput(fh, gm_json_key("gp") + st_local("gm_gp_json") + ",")
     fput(fh, gm_json_key("pairs") + gm_json_mat((sample[R.mt.t], sample[R.mt.c], sample[R.mt.anchor], R.mt.w, R.mt.d)) + ",")
     fput(fh, gm_json_key("populations") + "[")
     for (i=1; i<=rows(R.pops); i++) fput(fh, R.pops[i] + (i < rows(R.pops) ? "," : ""))

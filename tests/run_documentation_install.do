@@ -8,8 +8,6 @@ capture mkdir "tests/install_plus"
 sysdir set PLUS "$GM_ROOT/tests/install_plus"
 net install genmatch, from("$GM_ROOT") replace
 cd "$GM_ROOT/tests"
-capture confirm file "C:/Python314/python.exe"
-if !_rc python set exec "C:/Python314/python.exe"
 findfile genmatch_tutorial.do
 local tutorial "`r(fn)'"
 assert strpos("`tutorial'", "install_plus") > 0

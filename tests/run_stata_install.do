@@ -10,10 +10,8 @@ net install genmatch, from("$GM_ROOT") replace
 cd "$GM_ROOT/tests"
 findfile genmatch.ado
 assert strpos("`r(fn)'", "install_plus")>0
-findfile gm_diagnostics.py
+findfile gm_engine.mata
 assert strpos("`r(fn)'", "install_plus")>0
-capture confirm file "C:/Python314/python.exe"
-if !_rc python set exec "C:/Python314/python.exe"
 capture noisily do "$GM_ROOT/tests/stata_smoke.do"
 local smoke_rc = _rc
 display "GENMATCH_INSTALL_TEST_RETURN_CODE=" `smoke_rc'
