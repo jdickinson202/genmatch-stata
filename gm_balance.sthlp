@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.5.0 01jan2027}{...}
+{* *! version 0.6.0 01jan2027}{...}
 {title:gm_balance -- Check whether matched groups look similar}
 
 {pstd}

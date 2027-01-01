@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import numpy as np
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from gm_engine import MatchingProblem, Options, Matches, balance_table
 
 
@@ -88,7 +88,7 @@ def main():
                   n_treated=int(tr.sum()), population=16, generations=10,
                   max_candidate_requests_per_native_run=176, runs=runs,
                   note="The three native methods have equal population/generation caps; distinct evaluation counts differ because of caching. R GenMatch uses the same pop.size and max.generations values but its rgenoud call count is not exposed, so this is not an equal-evaluation comparison. Three seeds on one simulated dataset; no general winner is implied.")
-    path = Path(__file__).with_name("optimizer_comparison.json")
+    path = Path(__file__).resolve().parents[2]/"examples"/"optimizer_comparison.json"
     path.write_text(json.dumps(report, indent=2)+"\n", encoding="utf-8")
     for row in runs:
         display = dict(row)

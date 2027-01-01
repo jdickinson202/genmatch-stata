@@ -5,8 +5,6 @@ confirm file "$GM_ROOT/genmatch.ado"
 capture log close _all
 log using "tests/documentation_results.log", text replace
 adopath ++ "$GM_ROOT"
-capture confirm file "C:/Python314/python.exe"
-if !_rc python set exec "C:/Python314/python.exe"
 capture noisily do "genmatch_tutorial.do"
 local tutorial_rc = _rc
 display "TUTORIAL_RETURN_CODE=" `tutorial_rc'
@@ -73,7 +71,6 @@ frame gm_firms_example: preserve
 frame gm_firms_example: keep firm_id region employees_before profit_before subsidy profit_after
 frame gm_firms_example: save "genmatch_firms.dta", replace
 frame gm_firms_example: restore
-python: import numpy, scipy; print(numpy.__version__, scipy.__version__)
 translate genmatch.sthlp tests/genmatch_help.txt, translator(smcl2txt) replace
 translate gm_match.sthlp tests/gm_match_help.txt, translator(smcl2txt) replace
 translate gm_balance.sthlp tests/gm_balance_help.txt, translator(smcl2txt) replace

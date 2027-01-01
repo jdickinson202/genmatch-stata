@@ -6,7 +6,7 @@ import json
 import time
 import numpy as np
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0,str(Path(__file__).resolve().parent))
 from gm_engine import MatchingProblem, Options, BALANCE_COLUMNS, effect
 
 def main():
@@ -30,7 +30,7 @@ def main():
     assert abs(r.matches.weight.sum()-tr.sum())<1e-9
     assert (tr[r.matches.treated]==1).all()
     assert (tr[r.matches.control]==0).all()
-    out=Path(__file__).resolve().parent
+    out=Path(__file__).resolve().parents[2]/'examples'
     names=["x1","x2","x3","x1sq","x1x2"]
     with (out/'simulated_balance.csv').open('w',newline='') as f:
         writer=csv.writer(f)

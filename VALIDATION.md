@@ -1,5 +1,39 @@
 # Validation record
 
+## Release 0.6.0 — 2027-01-01
+
+Python was removed from the package. Before that, the Python engine's answers
+were saved in `tests/reference_values/`, so the Stata checks need only Stata.
+Checked in Stata/MP 19 only. Run from the repository root:
+
+- `tests/run_parity.do`: the 240 random designs against R and the 51 further
+  designs, as in 0.5.0; plus 120 genetic-programming candidates (feature values
+  and penalized scores), 60 NSGA-II sortings and 10 NSGA-II designs against the
+  Python engine's saved answers, to 1e-9 or better (1e-4 where asymptotic KS enters).
+- `tests/run_engine.do`: 31 ordinary searches, 14 genetic-programming searches
+  and 5 NSGA-II searches, run from a folder holding only the command files. Same
+  seed gives the same result; `gm_match` reproduces every selected design; errors
+  leave nothing behind; the user's random-number state is unchanged.
+- `tests/run_stata.do`, `run_stata_install.do`, `run_gp_stata.do`,
+  `run_nsga2_stata.do` and `run_documentation_install.do`, as before.
+
+Simulated training data (200 rows), 40 seeds, two processors:
+
+| Search | Mata | Python |
+|---|---|---|
+| GP, population 24, 8 generations: mean penalized worst SMD | .0216 (sd .0061) | .0212 (sd .0059) |
+| GP: seconds for all 40 | 13 | 31 |
+| NSGA-II, 160 evaluations: mean worst SMD | .0119 (sd .0021) | .0121 (sd .0022) |
+| NSGA-II: seconds for all 40 | 4 | 28 |
+
+GitHub Actions still runs the original Python engine (88 tests) against R's
+results. It does not run Stata, so the Mata checks are local only.
+
+Not checked: Stata 16-18, and bootstrap KS values against R.
+
+The records below describe earlier releases; the Python files and the
+`engine(python)` option they mention are no longer part of the package.
+
 ## Release 0.5.0 — 2027-01-01
 
 The Mata engine was checked in Stata/MP 19 only. Run these from the repository root:
@@ -186,8 +220,8 @@ Local runtime logs, temporary test installations, generated plain-text help
 renderings, and release ZIPs are excluded from Git. The validation statements
 above describe local runs; referenced `.log` files can be regenerated using the
 bundled harnesses but are not published. GitHub Actions
-(`.github/workflows/tests.yml`) runs the Python checks on Linux with Python
+(`.github/workflows/tests.yml`) runs the Python reference checks on Linux with Python
 3.10, 3.12 and 3.14 for every push and pull request. To reproduce them, run
-`python -m unittest discover -s tests -v` and
-`python tests/verify_upstream.py` to reproduce the Python checks. Stata checks
+`python -m unittest discover -s tests/python_reference -v` and
+`python tests/python_reference/verify_upstream.py`. Stata checks
 require a local licensed installation; the reported runs used Stata/MP 19.

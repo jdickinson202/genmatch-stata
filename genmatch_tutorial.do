@@ -1,5 +1,4 @@
-* genmatch tutorial: Stata 16+, Python, NumPy, SciPy.
-* Run after installing the package and configuring Python (help genmatch).
+* genmatch tutorial: Stata 16+. Run after installing the package.
 * Creates separate frames; existing data stay in their own frames.
 * Frame names must be unused; run once per session or remove example frames first.
 * Short search budgets are for teaching, not universal research settings.

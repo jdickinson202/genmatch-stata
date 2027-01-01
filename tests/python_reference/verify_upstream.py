@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[2]
 manifest = json.loads((root/"upstream/MANIFEST.json").read_text())
 for relative, expected in manifest["files"].items():
     path = root/"upstream"/relative

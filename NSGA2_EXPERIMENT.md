@@ -1,9 +1,10 @@
 # NSGA-II matching experiment
 
 NSGA-II found useful trade-offs, but these runs do not justify replacing the
-existing optimizers. It remains a standalone weight-search prototype in
-`gm_nsga2.py`, not an accepted value of Stata's `optimizer()` option. The
-released 0.3.0 package has not been changed to expose this prototype.
+existing optimizers. It remains a standalone weight-search prototype, the
+`gm_nsga2` command in this repository; it is not installed with the package and is
+not an accepted value of `optimizer()`. Since 0.6.0 it runs in Mata. The results
+below were produced by the original Python version, now in `tests/python_reference/`.
 
 The implementation uses nondominated sorting, crowding distance, binary
 rank/crowding tournaments, an elitist parent/offspring union, simulated binary
@@ -93,11 +94,11 @@ workspace demonstration; it is not an installed optimizer backend.
 From the workspace:
 
 ```powershell
-C:/Python314/python.exe examples/nsga2_experiment.py
-C:/Python314/python.exe -m unittest discover -s tests -q
+C:/Python314/python.exe tests/python_reference/nsga2_experiment.py
+C:/Python314/python.exe -m unittest discover -s tests/python_reference -q
 ```
 
-In Stata, after configuring Python:
+In Stata:
 
 ```stata
 * with the repository root as the working directory

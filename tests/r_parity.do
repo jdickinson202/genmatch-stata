@@ -2,11 +2,8 @@
 * Each design runs twice: with cached distances and in small blocks.
 version 16.0
 gm_load
-tempfile stream
-python script "$GM_ROOT/tests/stream_random_designs.py", ///
-    args("$GM_ROOT/tests/r_fixtures/random_designs.json.gz" "`stream'")
 clear
-quietly infile double v using "`stream'"
+quietly infile double v using "$GM_ROOT/tests/reference_values/random_designs.txt"
 mata:
 mata set matastrict on
 real matrix take(real colvector v, real scalar at, real scalar r, real scalar c)

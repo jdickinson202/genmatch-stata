@@ -5,6 +5,7 @@ tests/install_plus/
 tests/tmp*/
 tests/stata_process_id.txt
 tests/stata_debug.json
+tests/gp_record.json
 tests/*_help.txt
 dist/
 .venv/

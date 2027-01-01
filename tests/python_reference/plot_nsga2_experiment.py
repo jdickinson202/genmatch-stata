@@ -6,7 +6,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-base=Path(__file__).parent
+base=Path(__file__).resolve().parents[2]/'examples'
 r=json.loads((base/"nsga2_experiment.json").read_text())
 a=next(v for v in r["runs_detail"] if v["scenario"]=="constrained" and v["data_seed"]==701 and v["optimizer"]=="nsga2")
 nl=chr(10)

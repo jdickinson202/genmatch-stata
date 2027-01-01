@@ -1,4 +1,4 @@
-* Genetic programming tutorial: run after installing genmatch and Python setup.
+* Genetic programming tutorial: run after installing genmatch.
 * Uses simulated data supplied with the package; frame names must be unused.
 version 16.0
 set more off
