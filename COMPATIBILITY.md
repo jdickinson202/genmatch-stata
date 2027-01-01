@@ -3,7 +3,7 @@
 The scope is **GenMatch's weight-search functionality**, implemented in R as
 `Matching::GenMatch()`. All named input categories have a counterpart described
 in [GENMATCH_PARITY.md](GENMATCH_PARITY.md), including custom functions and
-parallel evaluation. Their interfaces use Stata options and Python callables.
+parallel evaluation. Their interfaces use Stata options and Mata or Python functions.
 The port deliberately replaces rgenoud; it does not clone its operators, RNG,
 forwarded arguments, R cluster objects, or genoud.pro file format.
 

@@ -12,7 +12,7 @@ if "__file__" in globals():
 else:
     # Stata's python script evaluates source without defining __file__.
     from sfi import Macro as _StataMacro
-    _script_path = _StataMacro.getLocal("engine")
+    _script_path = _StataMacro.getLocal("gm_script")
     if not _script_path:
         raise RuntimeError("gm_stata.py must be called by its ado wrapper")
 _directory = str(Path(_script_path).resolve().parent)

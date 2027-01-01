@@ -1,15 +1,21 @@
-# genmatch-stata 0.4.0
+# genmatch-stata 0.5.0
 
 An independent Stata port of Sekhon's **GenMatch weight search**, implemented
 in R as `Matching::GenMatch()`. Fixed-weight matching and balance wrappers are
 included for using and inspecting the resulting weights. This is an unofficial
-Python-backed implementation, with replacement optimizers; R is not required
-at runtime. The requested scope does not include the broader Matching package's
+implementation in Mata, Stata's own matrix language, with replacement optimizers;
+neither R nor Python is required for ordinary use. The requested scope does not include the broader Matching package's
 bias adjustment, treatment-effect standard errors, or Matchby API.
 
-**Requirements:** Stata 16+ with Python integration, Python 3.8+, NumPy, and
-SciPy. Real integration was verified in **Stata/MP 19**, with Python 3.14.7,
-NumPy 2.5.3, and SciPy 1.18.1. This is not a native Mata implementation.
+**Requirements:** Stata 16+. All checks were run in **Stata/MP 19**. Python 3.8+
+with NumPy and SciPy is needed only for `optimizer(gp)`, `mapfunction()`,
+`module:function` callbacks, and `engine(python)`.
+
+Version 0.5.0 adds a **Mata engine, now the default**. It makes the same matches
+and balance scores as the Python engine, which remains available. **Searches use
+Stata's random numbers, so the same seed can select different weights than in
+earlier versions**; add `engine(python)` to repeat an older search. Pair frames
+made by earlier versions still work with `gm_balance`, through Python.
 
 Version 0.4.0 makes KS balance scores follow R's `ks.test` rule: exact and
 conditional on ties below 100 matched pairs, asymptotic otherwise. **This changes
@@ -41,7 +47,7 @@ net install genmatch, from("https://raw.githubusercontent.com/jdickinson202/genm
 ```
 
 For an update, add `replace` to that command and restart Stata before running
-the updated Python engine. The repository is an unofficial development release.
+the updated engine. The repository is an unofficial development release.
 The NSGA-II experiment is a standalone prototype, described in
 [NSGA2_EXPERIMENT.md](NSGA2_EXPERIMENT.md); it is not an `optimizer()` choice.
 
@@ -68,6 +74,12 @@ Keep the extracted folder intact. In Stata, substitute its actual absolute path:
 
 ```stata
 net install genmatch, from("C:/path/to/genmatch-stata")
+```
+
+That is all ordinary use needs. For the optional Python features, choose the
+interpreter Stata should use:
+
+```stata
 python query
 python set exec "C:/path/to/python.exe", permanently
 ```
@@ -91,11 +103,11 @@ help genmatch
 For development, use `adopath ++ "C:/path/to/genmatch-stata"` instead of installing.
 Stata's Python executable selection must point to an interpreter with both
 libraries installed. Restart Stata after updating from an older package version
-so the new Python engine is loaded.
+so the new engine is loaded.
 
 ## Start with the worked tutorial
 
-After installation and Python setup, run this in Stata:
+After installation, run this in Stata:
 
 ```stata
 help genmatch
@@ -177,9 +189,12 @@ genmatch x1 x2 x3, treatment(treat) restrict(R) pairs(restricted_pairs)
 - `objective()` accepts `pvals`, `smd`, `qqmean.mean`, `qqmean.max`,
   `qqmedian.median` (alias `qqmedian.mean`), `qqmedian.max`, `qqmax.mean`, and
   `qqmax.max`. eQQ objectives minimize empirical CDF gaps, following R's source.
-- `fitfunction(module:function)` minimizes a custom scalar/vector;
-  `lossfunction(module:function)` maximizes an aggregation of p-scores.
-  See `examples/custom_fitness.py` for signatures. For custom callbacks, put
+- `fitfunction(name)` minimizes a custom scalar/vector; `lossfunction(name)`
+  maximizes an aggregation of p-scores. A plain name is a Mata function:
+  `fitfunction` receives the matches (treated row, control row, weight) and the
+  balance matrix, `lossfunction` the row vector of p-scores.
+  `module:function` names a Python function instead.
+  See `examples/custom_fitness.py` for Python signatures. For Python callbacks, put
   the module directory on Stata's Python `sys.path`.
 - `optimizer(genetic/de/random)` selects the search. Genetic is default.
   `descale(.8)` and `decrossover(.7)` control DE; `mutation(.2)` controls genetic
@@ -188,7 +203,8 @@ genmatch x1 x2 x3, treatment(treat) restrict(R) pairs(restricted_pairs)
   `maxweight()`, `domains()`, and `integer` control search size and feasible weights.
   Default generations are a hard cap; `softlimit` continues until `wait()`
   unimproved generations. A stopped search does not establish global optimality.
-- `nomemory` disables candidate caching. `workers()` uses local threads;
+- `engine(mata/python)` selects the engine; Mata is the default whenever it can do
+  the job. `nomemory` disables candidate caching. In Python, `workers()` uses local threads;
   `noloadbalance` uses static chunks. `mapfunction(module:function)` accepts an
   external ordered map backend; there is no automatic SSH cluster setup.
 - `noks`, `unpaired`, `ksmethod(auto/exact/asymptotic)`, and `nboots()` control
@@ -223,7 +239,7 @@ covariate. Dropping observations can change the target population.
 | `r(sum_pair_weight)` | Total matched focal observation mass |
 | `r(effect)` | Unadjusted point estimate, only with outcome() |
 | `r(generations)`, `r(evaluations)`, `r(converged)` | Search accounting and wait-rule stopping indicator |
-| `r(pairs)`, `r(optimizer)` | Pair-frame name and search backend |
+| `r(pairs)`, `r(optimizer)`, `r(engine)` | Pair-frame name, search backend, and engine |
 
 Fitness p-values are balance scores, not hypothesis tests. SMDs use a fixed
 pre-match pooled denominator. Post-match means and variance ratios use pair
@@ -251,8 +267,9 @@ coverage and [COMPATIBILITY.md](COMPATIBILITY.md) for scope. Stochastic search
 path equivalence to rgenoud is not asserted; this is a development release.
 
 Runtime is roughly O(population × generations × N_focal × N_opposite × K),
-with additional bootstrap cost. Distances are calculated in fixed-size blocks of focal
-rows, without an N-by-N-by-K tensor. A cache grows with distinct candidate evaluations;
+with additional bootstrap cost. The Mata engine keeps squared covariate gaps in
+memory when they fit in about 100 MB per direction; otherwise, and always in
+Python, distances are calculated in fixed-size blocks of focal rows. A cache grows with distinct candidate evaluations;
 `nomemory` trades repeated evaluation for reduced memory.
 
 The complete CRAN source release is retained under `upstream/`, with SHA-256

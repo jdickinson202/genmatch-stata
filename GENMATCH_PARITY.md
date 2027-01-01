@@ -1,11 +1,12 @@
-# GenMatch feature map — 0.2.0
+# GenMatch feature map — 0.5.0
 
 The requested scope is Sekhon's **GenMatch weight search**, implemented in
 R as `Matching::GenMatch()`. The source reference is the pinned CRAN 4.10-15
 release in `upstream/Matching`. The unrelated Match inference, Matchby,
 datasets, and package-wide summary methods are outside this scope.
 
-All named GenMatch input categories have a Stata/Python counterpart below.
+All named GenMatch input categories have a counterpart below. The Mata engine
+covers everything except Python callbacks, `mapfunction()`, and `workers()`.
 This is a functional port with a replacement optimizer, not a bit-for-bit
 translation of R/rgenoud. The differences below remain part of its contract.
 
@@ -57,7 +58,8 @@ an additional focal-unit identifier. `r(ecaliper)` records raw-scale calipers.
 
 ## Intentional differences and limits
 
-- Genetic, DE and random search use NumPy's RNG and their own operators. None
+- Genetic, DE and random search use Stata's RNG (NumPy's with `engine(python)`)
+  and their own operators. None
   reproduces rgenoud's same-seed trajectory, forwarded `...` arguments, or
   operator-specific settings. A stopped search is not proof of global optimality.
 - The default generation limit remains hard for backward compatibility;
@@ -84,11 +86,11 @@ an additional focal-unit identifier. `r(ecaliper)` records raw-scale calipers.
 - Common-support exclusions are returned separately as `r(N_support_dropped)`;
   `r(N)` describes the retained design. Restrictions use original frame row IDs,
   and entries concerning excluded rows have no effect.
-- Callables receive a three-column NumPy match matrix with **1-based local
+- Custom functions receive a three-column match matrix with **1-based local
   design-sample** row IDs and a balance matrix. Custom fitness returns a finite
   scalar/vector to minimize; custom loss returns a finite scalar/vector to
-  maximize. Callables should be pure. Module import paths must be available in
-  Stata's configured Python. No R code is evaluated.
+  maximize. They should be pure. Python module paths must be available in
+  Stata's configured Python; Mata functions must be defined in the session. No R code is evaluated.
 - R cluster objects and SSH host vectors are not accepted directly. An external
   ordered map callable supplies those backends through Python. Local worker
   equality was tested; external distributed execution was not.

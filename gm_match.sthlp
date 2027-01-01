@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.4.0 31dec2026}{...}
+{* *! version 0.5.0 01jan2027}{...}
 {title:gm_match -- Make matches using weights you already have}
 
 {pstd}
@@ -91,7 +91,7 @@ Returns the same {cmd:r()} results as {help genmatch}, including
 {cmd:r(weights)}, {cmd:r(balance)}, {cmd:r(pairs)}, {cmd:r(N_matched)},
 {cmd:r(N_dropped)}, and {cmd:r(effect)} when an outcome is specified.
 Save them immediately before another command replaces {cmd:r()}.
-Requires Stata 16+, configured Python, NumPy, and SciPy; see {help genmatch}
+Requires only Stata 16+ unless you ask for {cmd:engine(python)}; see {help genmatch}
 for setup, the job-training example, and troubleshooting.
 {p_end}
 
