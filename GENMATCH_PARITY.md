@@ -62,9 +62,10 @@ an additional focal-unit identifier. `r(ecaliper)` records raw-scale calipers.
   operator-specific settings. A stopped search is not proof of global optimality.
 - The default generation limit remains hard for backward compatibility;
   R's GenMatch default is soft. Select `softlimit` to obtain that stopping rule.
-- Default KS remains asymptotic for backward compatibility. `ksmethod(auto)`
-  and `ksmethod(exact)` use SciPy's finite-sample choices; their treatment of
-  ties can differ from R's. Bootstrap draws share a fixed seed and pooled-row
+- Default KS (`ksmethod(auto)`) follows R 4.4.1's `ks.test`: exact, conditional
+  on ties, when the product of the row counts is below 10,000, otherwise
+  asymptotic. Before 0.4.0 the default was asymptotic. Other R versions may
+  treat ties differently. Bootstrap draws share a fixed seed and pooled-row
   stream across evaluations and columns, so caching and scheduling cannot
   change candidate rankings. R consumes its global RNG stream instead.
 - Random tie breaking uses fixed seeded priorities and retains strictly nearer

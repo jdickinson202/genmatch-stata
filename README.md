@@ -1,4 +1,4 @@
-# genmatch-stata 0.3.0
+# genmatch-stata 0.4.0
 
 An independent Stata port of Sekhon's **GenMatch weight search**, implemented
 in R as `Matching::GenMatch()`. Fixed-weight matching and balance wrappers are
@@ -10,6 +10,11 @@ bias adjustment, treatment-effect standard errors, or Matchby API.
 **Requirements:** Stata 16+ with Python integration, Python 3.8+, NumPy, and
 SciPy. Real integration was verified in **Stata/MP 19**, with Python 3.14.7,
 NumPy 2.5.3, and SciPy 1.18.1. This is not a native Mata implementation.
+
+Version 0.4.0 makes KS balance scores follow R's `ks.test` rule: exact and
+conditional on ties below 100 matched pairs, asymptotic otherwise. **This changes
+default search results in smaller samples**; `ksmethod(asymptotic)` restores the
+old scores. Matching is also vectorized, with identical matches.
 
 Version 0.3.0 adds **experimental genetic programming**, selected with
 `optimizer(gp)`. It evolves expression trees and distance weights together,
@@ -186,8 +191,8 @@ genmatch x1 x2 x3, treatment(treat) restrict(R) pairs(restricted_pairs)
 - `nomemory` disables candidate caching. `workers()` uses local threads;
   `noloadbalance` uses static chunks. `mapfunction(module:function)` accepts an
   external ordered map backend; there is no automatic SSH cluster setup.
-- `noks`, `unpaired`, `ksmethod(asymptotic/auto/exact)`, and `nboots()` control
-  balance scores. Default KS is asymptotic; nboots > 9 uses pooled-null
+- `noks`, `unpaired`, `ksmethod(auto/exact/asymptotic)`, and `nboots()` control
+  balance scores. Default KS follows R's exact/asymptotic rule; nboots > 9 uses pooled-null
   bootstrap scores. Bootstrap inside a search can be expensive.
 - `tolerance()` sets numerical tolerance; `dtolerance()` sets the squared-distance
   tie tolerance and raw-scale exact tolerance.
@@ -246,8 +251,8 @@ coverage and [COMPATIBILITY.md](COMPATIBILITY.md) for scope. Stochastic search
 path equivalence to rgenoud is not asserted; this is a development release.
 
 Runtime is roughly O(population × generations × N_focal × N_opposite × K),
-with additional bootstrap cost. Distances are calculated per focal row, without
-an N-by-N-by-K tensor. A cache grows with distinct candidate evaluations;
+with additional bootstrap cost. Distances are calculated in fixed-size blocks of focal
+rows, without an N-by-N-by-K tensor. A cache grows with distinct candidate evaluations;
 `nomemory` trades repeated evaluation for reduced memory.
 
 The complete CRAN source release is retained under `upstream/`, with SHA-256

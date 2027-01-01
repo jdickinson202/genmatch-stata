@@ -1,10 +1,10 @@
 v 3
-d genmatch-stata 0.3.0
+d genmatch-stata 0.4.0
 d Independent Python-backed port of Sekhon's GenMatch weight search
 d Requires Stata 16+, configured Python, NumPy, SciPy
 d Maintainer: jdickinson202
 d Support: https://github.com/jdickinson202/genmatch-stata/issues
-d Distribution-Date: 20261004
+d Distribution-Date: 20261231
 f genmatch.ado
 f gm_match.ado
 f gm_balance.ado

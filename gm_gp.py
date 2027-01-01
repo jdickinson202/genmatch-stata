@@ -150,7 +150,8 @@ class GeneticProgram:
     def optimize(self, starting=None, progress=None, evaluation_progress=None,
                  map_function=None, population_progress=None):
         opt, rng = self.opt, np.random.default_rng(self.opt.seed)
-        start = np.ones(self.k) if starting is None else np.asarray(starting, float)
+        start = (self.base.starting_weights(self.low[:self.k], self.high[:self.k])
+                 if starting is None else np.asarray(starting, float))
         if (start.shape != (self.k,) or not np.isfinite(start).all()
                 or (start < self.low[:self.k]).any() or (start > self.high[:self.k]).any()
                 or not (start > 0).any()):

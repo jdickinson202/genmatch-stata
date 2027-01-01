@@ -1,11 +1,15 @@
 version 16.0
-cd "E:/genmatch-stata"
+* Run with the repository root as the working directory.
+global GM_ROOT = subinstr(c(pwd), "\", "/", .)
+confirm file "$GM_ROOT/genmatch.ado"
 capture log close _all
 log using "tests/gp_stata_results.log", text replace
-sysdir set PLUS "E:/genmatch-stata/tests/install_plus"
-net install genmatch, from("E:/genmatch-stata") replace
-cd "E:/genmatch-stata/tests"
-python set exec "C:/Python314/python.exe"
+capture mkdir "tests/install_plus"
+sysdir set PLUS "$GM_ROOT/tests/install_plus"
+net install genmatch, from("$GM_ROOT") replace
+cd "$GM_ROOT/tests"
+capture confirm file "C:/Python314/python.exe"
+if !_rc python set exec "C:/Python314/python.exe"
 findfile gm_gp.py
 assert strpos("`r(fn)'", "install_plus") > 0
 findfile genmatch_gp.do
@@ -61,7 +65,7 @@ assert _rc != 0
 capture confirm variable bad_1
 assert _rc != 0
 * Run the ordinary existing integration suite as a regression check.
-capture noisily do "E:/genmatch-stata/tests/stata_smoke.do"
+capture noisily do "$GM_ROOT/tests/stata_smoke.do"
 local regression_rc = _rc
 display "GP_REGRESSION_RETURN_CODE=" `regression_rc'
 display "GP_STATA_CHECK_COMPLETE"

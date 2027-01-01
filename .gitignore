@@ -10,6 +10,3 @@ dist/
 .venv/
 .env
 .env.*
-
-# Kept locally: publishing login lacks GitHub workflow permission.
-.github/workflows/tests.yml

@@ -129,7 +129,7 @@ def nsga2(problem,starting=None,min_retention=.8):
     low,high=problem.domains.T.copy()
     if opt.integer: low,high=np.ceil(low),np.floor(high)
     k=len(low)
-    start=np.ones(k) if starting is None else np.asarray(starting,float)
+    start=problem.starting_weights(low,high) if starting is None else np.asarray(starting,float)
     if (start.shape!=(k,) or not np.isfinite(start).all() or (start<low).any()
             or (start>high).any() or not (start>0).any()):
         raise ValueError("starting weights must be within the bounds and not all zero")

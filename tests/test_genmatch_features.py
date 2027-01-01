@@ -9,7 +9,7 @@ import numpy as np
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gm_engine import MatchingProblem, Options, fitness
+from gm_engine import ks_measure, MatchingProblem, Options, fitness
 from gm_diagnostics import qqstats, common_support_mask
 import test_stata_adapter
 
@@ -108,8 +108,8 @@ class GenMatchFeatures(unittest.TestCase):
     def test_exact_ks_option(self):
         p = self.problem(ks_method="exact")
         m, b, _ = p.evaluate([1, 10])
-        expected = stats.ks_2samp(p.b[m.treated, 0], p.b[m.control, 0], method="exact")
-        self.assertAlmostEqual(b[0, 9], expected.pvalue)
+        expected = ks_measure(p.b[m.treated, 0], p.b[m.control, 0], "exact")
+        self.assertAlmostEqual(b[0, 9], expected[1])
 
     def test_common_support_analytic_and_tolerance(self):
         x, tr = [0, 2, 4, 1, 3, 5], [1, 1, 1, 0, 0, 0]

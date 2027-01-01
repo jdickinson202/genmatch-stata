@@ -1,5 +1,5 @@
 {smcl}
-{* *! version 0.3.0 04oct2026}{...}
+{* *! version 0.4.0 31dec2026}{...}
 {title:gm_match -- Make matches using weights you already have}
 
 {pstd}

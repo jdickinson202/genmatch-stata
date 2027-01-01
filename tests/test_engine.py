@@ -148,9 +148,54 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(paired_pvalue(w*2,w,w),0)
         self.assertEqual(paired_pvalue(np.ones(1),np.ones(1),np.ones(1)),0)
 
+    def test_exact_ks_equals_enumeration_with_ties(self):
+        from itertools import combinations
+        rng = np.random.default_rng(8)
+        for m, n in ((4,4),(3,6),(5,4),(1,5)):
+            for _ in range(6):
+                pooled = rng.integers(0,4,m+n).astype(float)
+                def d(index):
+                    mask = np.isin(np.arange(m+n), index)
+                    return max(abs(np.mean(pooled[mask]<=v)-np.mean(pooled[~mask]<=v)) for v in pooled)
+                every = [d(i) for i in combinations(range(m+n),m)]
+                observed, p = ks_measure(pooled[:m],pooled[m:],"exact")
+                self.assertAlmostEqual(observed,d(range(m)))
+                self.assertAlmostEqual(p,np.mean(np.array(every)>=observed-1e-9))
+        # Large samples: finite, and close to the asymptotic probability.
+        a, b = rng.normal(size=(2,1500))
+        self.assertAlmostEqual(ks_measure(a,b,"exact")[1],ks_measure(a,b,"asymptotic")[1],delta=.03)
+        self.assertEqual(ks_measure(a[:100],b[:100])[1],ks_measure(a[:100],b[:100],"asymptotic")[1])
+        self.assertEqual(ks_measure(a[:99],b[:100])[1],ks_measure(a[:99],b[:100],"exact")[1])
+
+    def test_small_units_are_not_constant(self):
+        rng = np.random.default_rng(2)
+        x, tr = rng.normal(size=(30,2)), np.arange(30)%2
+        a = MatchingProblem(x,tr).match([1,2])
+        b = MatchingProblem(x*[1e-9,1],tr).match([1,2])
+        np.testing.assert_array_equal(a.control,b.control)
+        with self.assertRaises(ValueError):
+            MatchingProblem(np.c_[x[:,0],np.full(30,.1)],tr)
+
+    def test_block_size_does_not_change_matches(self):
+        import gm_engine
+        rng = np.random.default_rng(3)
+        x, tr = rng.normal(size=(50,2)), (np.arange(50)%3==0).astype(int)
+        for replacement in (True, False):
+            p = MatchingProblem(x,tr,options=Options(estimand="ATE",replacement=replacement))
+            whole, saved = p.match([1,3]), gm_engine.BLOCK_CELLS
+            try:
+                gm_engine.BLOCK_CELLS = 40
+                small = p.match([1,3])
+            finally:
+                gm_engine.BLOCK_CELLS = saved
+            for name in ("treated","control","anchor","weight","distance","dropped"):
+                np.testing.assert_array_equal(getattr(whole,name),getattr(small,name))
+
     def test_ks_distribution(self):
         d,p = ks_measure([1,2,3],[4,5,6])
         self.assertEqual(d,1)
+        self.assertAlmostEqual(p,2/20)
+        p = ks_measure([1,2,3],[4,5,6],"asymptotic")[1]
         self.assertAlmostEqual(p,stats.kstwobign.sf(np.sqrt(1.5)))
         d,p = ks_measure([1,2,2],[1,2,2])
         self.assertEqual(d,0)

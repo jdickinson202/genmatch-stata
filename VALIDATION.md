@@ -1,4 +1,26 @@
-# Validation record — 2026-10-04, release 0.2.0
+# Validation record
+
+## Release 0.4.0 — 2026-12-31
+
+An audit compared the port with R 4.4.1 / Matching 4.10-15 on randomized designs
+(ATT/ATC/ATE, M of 1-3, weights, calipers, exact, restrictions, no replacement).
+It found that matches agreed but default KS scores did not below 100 pairs:
+individual p-values differed by up to 0.37, and the worst-balance score differed
+by more than 0.001 in 22% of those designs. SciPy's exact option ignores ties
+and did not fix this. Release 0.4.0 implements the tie-conditional distribution.
+
+- `tests/test_random_R_parity.py` checks matches, paired-t, KS and eQQ scores
+  against bundled R output for random designs. Regenerate it with
+  `tests/make_random_reference.py`. Asymptotic KS values agree to about 3e-5,
+  the truncation in R's own series; all other values agree to 1e-9.
+- The exact KS distribution is also checked against full enumeration.
+- The vectorized matcher returned the same pairs, weights, distances and drops
+  as the 0.3.0 loop in 2,400 of 2,400 comparisons. One LaLonde search (445 rows,
+  population 100, 10 generations) fell from about 58 to 6.4 seconds.
+- Stata harnesses no longer contain a fixed folder; run them from the repository
+  root. Bootstrap KS scores are still not compared with R.
+
+# Earlier record — 2026-10-04, release 0.2.0
 
 ## Executed successfully
 
@@ -140,9 +162,9 @@ changed by this experiment. See the report before interpreting comparisons.
 Local runtime logs, temporary test installations, generated plain-text help
 renderings, and release ZIPs are excluded from Git. The validation statements
 above describe local runs; referenced `.log` files can be regenerated using the
-bundled harnesses but are not published. Automated GitHub Actions validation
-is not enabled: the publishing login lacks the workflow permission. The
-prepared workflow remains local until that permission is available. Run
+bundled harnesses but are not published. GitHub Actions
+(`.github/workflows/tests.yml`) runs the Python checks on Linux with Python
+3.10, 3.12 and 3.14 for every push and pull request. To reproduce them, run
 `python -m unittest discover -s tests -v` and
 `python tests/verify_upstream.py` to reproduce the Python checks. Stata checks
 require a local licensed installation; the reported runs used Stata/MP 19.

@@ -92,7 +92,7 @@ def run():
         opt = Options(ks=not bool(local("noks")), paired=not bool(local("unpaired")),
                       nboots=optional_number("nboots", 0, int),
                       seed=optional_number("seed", 12345, int),
-                      ks_method=local("ksmethod") or "asymptotic")
+                      ks_method=local("ksmethod") or "auto")
         opt.validate()
         # Old pair frames lack this metadata and used unit observation weights.
         try:
@@ -139,7 +139,7 @@ def run():
                   mutation=number("mutation"), distance_tolerance=number("dtolerance"),
                   numerical_tolerance=optional_number("tolerance", np.sqrt(np.finfo(float).eps)),
                   nboots=optional_number("nboots", 0, int),
-                  ks_method=local("ksmethod") or "asymptotic",
+                  ks_method=local("ksmethod") or "auto",
                   optimizer=local("optimizer") or "genetic", integer=bool(local("integer")),
                   memory=not bool(local("nomemory")),
                   hard_generation_limit=not bool(local("softlimit")),
