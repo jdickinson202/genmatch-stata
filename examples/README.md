@@ -24,7 +24,7 @@ about adequate search budgets, valid causal identification, or optimizer superio
 
 ## NSGA-II experiment (source workspace only)
 
-`../tests/python_reference/nsga2_experiment.py` compares four searches on 15 simulated datasets, at
+`../python/tools/nsga2_experiment.py` compares four searches on 15 simulated datasets, at
 160 actual matching evaluations per run. `nsga2_experiment.json` and `.csv`
 contain the full and summarized results. `nsga2_demo.do` uses the standalone
 `gm_nsga2` command to build a Pareto table and then creates the selected matches through

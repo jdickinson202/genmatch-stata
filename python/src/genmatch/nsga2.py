@@ -1,4 +1,4 @@
-"""NSGA-II weight-search prototype, not a genmatch Stata command backend.
+"""NSGA-II weight-search prototype (experimental).
 
 GPL-3.0-only. Minimizes worst absolute SMD, dropped focal fraction, and
 RMS covariate gap on a fixed standardized ORIGINAL-covariate scale. Outcomes

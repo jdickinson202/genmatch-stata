@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
-from gm_engine import MatchingProblem,Options
-from gm_nsga2 import (dominates,fronts,crowding,survivors,Design,pareto,choose,
+from genmatch.engine import MatchingProblem,Options
+from genmatch.nsga2 import (dominates,fronts,crowding,survivors,Design,pareto,choose,
                       nsga2,hypervolume,measure)
 
 

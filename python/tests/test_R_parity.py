@@ -1,13 +1,11 @@
 """Compare deterministic matches and fitness with executed R 4.10-15 fixtures."""
 import dataclasses
 from pathlib import Path
-import sys
 import unittest
 import numpy as np
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gm_engine import MatchingProblem, Options
+from genmatch.engine import MatchingProblem, Options
 
-FIXTURES = Path(__file__).resolve().parents[1]/"r_fixtures"
+FIXTURES = Path(__file__).resolve().parents[2]/"tests/r_fixtures"
 
 
 def scores(case):

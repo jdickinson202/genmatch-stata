@@ -6,9 +6,9 @@ Trees are prefix codes: 1..k covariates, 0 the constant, -1..-9 operations.
 from pathlib import Path
 import sys
 import numpy as np
-from gm_engine import MatchingProblem, Options
-from gm_gp import GeneticProgram, Individual, UNARY, BINARY, nodes
-from gm_nsga2 import ranks_and_crowding, survivors, measure, pareto, choose, Design
+from genmatch.engine import MatchingProblem, Options
+from genmatch.gp import GeneticProgram, Individual, UNARY, BINARY, nodes
+from genmatch.nsga2 import ranks_and_crowding, survivors, measure, pareto, choose, Design
 
 CODES = {name: -i-1 for i, name in enumerate(UNARY + BINARY)}
 

@@ -1,4 +1,4 @@
-"""Local numerical engine for genmatch-stata. Independent of R and of Stata.
+"""Numerical engine of the genmatch Python package. Independent of R and of Stata.
 
 Copyright (C) 2026 genmatch-stata contributors. GPL-3.0-only.
 See COMPATIBILITY.md for deliberate differences from Matching::GenMatch.
@@ -241,7 +241,7 @@ def balance_table(b, tr, matches, options, observation_weights=None):
         mat[j] = [mt[j], mc[j], smd(mt[j]-mc[j]), ma, mb,
                   smd(ma-mb), va/vb if vb > 0 else (1 if va == 0 else np.inf), p, d, kp]
     if options.ks and options.nboots > 9:
-        from gm_diagnostics import bootstrap_ks_columns
+        from .diagnostics import bootstrap_ks_columns
         mat[:, 9] = bootstrap_ks_columns(t, c, b, options.nboots, options.seed)
     return mat
 
@@ -254,7 +254,7 @@ def fitness(balance, b, options, matches=None, fit_function=None, loss_function=
         # GenMatch custom fitness is minimized; internal selection always maximizes.
         f = -np.atleast_1d(np.asarray(fit_function(rr, b), dtype=float))
     elif options.objective in QQ_OBJECTIVES:
-        from gm_diagnostics import qqstats
+        from .diagnostics import qqstats
         first, aggregate = options.objective.split(".")
         metric = {"qqmean": "mean", "qqmedian": "median", "qqmax": "max"}[first]
         values = np.array([qqstats(b[matches.treated, j], b[matches.control, j])[metric]
@@ -498,7 +498,7 @@ class MatchingProblem:
     def optimize(self, starting=None, progress=None, evaluation_progress=None, map_function=None,
                  population_progress=None):
         if self.options.optimizer == "gp":
-            from gm_gp import GeneticProgram
+            from .gp import GeneticProgram
             return GeneticProgram(self).optimize(starting, progress, evaluation_progress,
                                                  map_function, population_progress)
         opt, k = self.options, self.x.shape[1]

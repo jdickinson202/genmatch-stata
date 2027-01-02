@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "genmatch"
+version = "0.6.0"
+description = "Genetic matching with automated balance optimization, after R's Matching::GenMatch"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "GPL-3.0-only"
+license-files = ["LICENSE"]
+dependencies = ["numpy>=1.22", "scipy>=1.8"]
+
+[project.urls]
+Repository = "https://github.com/jdickinson202/genmatch-stata"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,5 +1,8 @@
 # GenMatch feature map — 0.6.0
 
+This describes the Stata version. The optional [Python version](python/README.md)
+has the same features under R-style names.
+
 The requested scope is Sekhon's **GenMatch weight search**, implemented in
 R as `Matching::GenMatch()`. The source reference is the pinned CRAN 4.10-15
 release in `upstream/Matching`. The unrelated Match inference, Matchby,

@@ -6,9 +6,8 @@ from pathlib import Path
 import sys,json,time,csv
 import dataclasses
 import numpy as np
-sys.path.insert(0,str(Path(__file__).resolve().parent))
-from gm_engine import MatchingProblem,Options
-from gm_nsga2 import measure,pareto,choose,nsga2,hypervolume,dominates
+from genmatch.engine import MatchingProblem,Options
+from genmatch.nsga2 import measure,pareto,choose,nsga2,hypervolume,dominates
 
 
 class TrackedProblem(MatchingProblem):

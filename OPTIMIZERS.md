@@ -49,7 +49,7 @@ weights, constraints, and caching.
 ## Executed small comparison
 
 This record used the earlier Python engine with its old KS scores; the scripts are
-now in `tests/python_reference/`. `optimizer_comparison.py` runs three seeds on one simulated
+now in `python/tools/`. `optimizer_comparison.py` runs three seeds on one simulated
 100-row, three-covariate design with five balance columns. It includes the
 reference `Matching::GenMatch`/`rgenoud` route beside the native genetic, DE,
 and random searches. Every route receives population 16 and a cap of 10

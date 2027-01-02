@@ -2,14 +2,12 @@
 import dataclasses
 import pickle
 from pathlib import Path
-import sys
 import unittest
 import numpy as np
 from scipy import stats
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gm_engine import ks_measure, MatchingProblem, Options, fitness
-from gm_diagnostics import qqstats, common_support_mask
+from genmatch.engine import ks_measure, MatchingProblem, Options, fitness
+from genmatch.diagnostics import qqstats, common_support_mask
 
 
 def custom_fit(rr, b):

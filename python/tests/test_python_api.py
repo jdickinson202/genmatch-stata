@@ -1,11 +1,9 @@
 """Public Python API checks, including an R-generated fixed-domain reference."""
 from pathlib import Path
-import sys
 import unittest
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from genmatch_python import GenMatch
+from genmatch.api import GenMatch
 
 
 class PythonApi(unittest.TestCase):
@@ -16,7 +14,7 @@ class PythonApi(unittest.TestCase):
                           starting_values=[1, 1], pop_size=4,
                           max_generations=1, wait_generations=1,
                           hard_generation_limit=True)
-        expected = np.loadtxt(Path(__file__).resolve().parents[1] / "r_fixtures" /
+        expected = np.loadtxt(Path(__file__).resolve().parents[2] / "tests/r_fixtures" /
                               "genmatch_fixed_fitness.csv", delimiter=",", skiprows=1)
         np.testing.assert_allclose(result.value, expected, rtol=1e-12, atol=1e-12)
         np.testing.assert_allclose(result.Weight_matrix, np.eye(2))
