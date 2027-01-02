@@ -1,4 +1,4 @@
-# genmatch-stata 0.6.0
+# genmatch-stata 0.6.1
 
 An independent Stata port of Sekhon's **GenMatch weight search**, implemented
 in R as `Matching::GenMatch()`. Fixed-weight matching and balance wrappers are
@@ -10,7 +10,8 @@ bias adjustment, treatment-effect standard errors, or Matchby API.
 
 **Requirements:** Stata 16+, and nothing else. All checks were run in **Stata/MP 19**.
 
-Version 0.6.0 **removes Python**. Genetic programming now runs in Mata, so every
+Version 0.6.1 checks bootstrap KS against R and changes no results.
+Version 0.6.0 **removed Python**. Genetic programming now runs in Mata, so every
 feature works in Stata alone. Gone are `engine(python)`, `mapfunction()`,
 and `module:function` callbacks; write custom scoring functions in
 Mata instead (`examples/custom_fitness.do`). `workers()` and `noloadbalance` are

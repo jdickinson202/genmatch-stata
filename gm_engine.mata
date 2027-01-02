@@ -1,4 +1,4 @@
-*! gm_engine.mata 0.6.0 01jan2027
+*! gm_engine.mata 0.6.1 02jan2027
 * Mata engine for genmatch-stata: matching, balance, and weight search.
 * Copyright (C) 2026-2027 genmatch-stata contributors. GPL-3.0-only.
 *
@@ -54,7 +54,7 @@ struct gm_result {
     real rowvector selection
 }
 
-real scalar gm_engine_version() return(600)
+real scalar gm_engine_version() return(601)
 
 void gm_fail(string scalar msg)
 {
@@ -504,30 +504,52 @@ real rowvector gm_ks(struct gm_problem scalar P, real colvector net, real scalar
 real rowvector gm_ksboot(struct gm_problem scalar P, struct gm_matches scalar M)
 {
     string scalar  state
-    real scalar    i, j, n
+    real scalar    i, n
     real rowvector obs, hits
-    real colvector pool, draw, sign, v, o, g, at
+    real colvector pool
 
     n = rows(M.t)
     pool = M.t \ M.c
-    sign = J(n,1,1) \ J(n,1,-1)
-    obs = hits = J(1, P.nb, 0)
-    for (j=1; j<=P.nb; j++) if (P.many[j]) obs[j] = max(gm_cdfgap(P, M.net, j, at))
+    obs = gm_ksobserved(P, M)
+    hits = J(1, P.nb, 0)
     state = rngstate()
     rseed(P.seed)
-    for (i=1; i<=P.nboots; i++) {
-        draw = pool[runiformint(2*n, 1, 1, 2*n)]
-        for (j=1; j<=P.nb; j++) {
-            if (!P.many[j]) continue
-            v = P.b[draw, j]
-            o = order((v, (1::2*n)), (1,2))
-            v = v[o]
-            g = abs(runningsum(sign[o]))
-            hits[j] = hits[j] + (max(g :* ((v[|1 \ 2*n-1|] :!= v[|2 \ 2*n|]) \ 1)) >= obs[j])
-        }
-    }
+    for (i=1; i<=P.nboots; i++) hits = hits + gm_kshits(P, pool[runiformint(2*n, 1, 1, 2*n)], obs)
     rngstate(state)
     return(hits :/ P.nboots)
+}
+
+// Observed KS statistics, times the number of pairs.
+real rowvector gm_ksobserved(struct gm_problem scalar P, struct gm_matches scalar M)
+{
+    real rowvector obs
+    real colvector at
+    real scalar    j
+
+    obs = J(1, P.nb, 0)
+    for (j=1; j<=P.nb; j++) if (P.many[j]) obs[j] = max(gm_cdfgap(P, M.net, j, at))
+    return(obs)
+}
+
+// Does one resample (data rows; first half treated) reach each observed statistic?
+real rowvector gm_kshits(struct gm_problem scalar P, real colvector draw, real rowvector obs)
+{
+    real rowvector hits
+    real colvector sign, v, o, g
+    real scalar    j, n
+
+    n = rows(draw)/2
+    sign = J(n,1,1) \ J(n,1,-1)
+    hits = J(1, P.nb, 0)
+    for (j=1; j<=P.nb; j++) {
+        if (!P.many[j]) continue
+        v = P.b[draw, j]
+        o = order((v, (1::2*n)), (1,2))
+        v = v[o]
+        g = abs(runningsum(sign[o]))
+        hits[j] = max(g :* ((v[|1 \ 2*n-1|] :!= v[|2 \ 2*n|]) \ 1)) >= obs[j]
+    }
+    return(hits)
 }
 
 // Standardized difference; an impossible scale gives +/-maxdouble().

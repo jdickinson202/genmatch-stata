@@ -1,4 +1,4 @@
-*! gm_nsga2 0.6.0 01jan2027
+*! gm_nsga2 0.6.1 02jan2027
 * Experimental NSGA-II search for trade-offs between balance and retention.
 * Not part of the installed package; see NSGA2_EXPERIMENT.md.
 program define gm_nsga2, rclass

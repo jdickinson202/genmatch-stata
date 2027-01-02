@@ -1,4 +1,4 @@
-*! gm_nsga2.mata 0.6.0 01jan2027
+*! gm_nsga2.mata 0.6.1 02jan2027
 * NSGA-II weight-search prototype for genmatch-stata. GPL-3.0-only.
 * Loaded by gm_nsga2.ado after gm_engine.mata.
 *

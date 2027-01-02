@@ -1,4 +1,4 @@
-# GenMatch feature map — 0.6.0
+# GenMatch feature map — 0.6.1
 
 This describes the Stata version. The optional [Python version](python/README.md)
 has the same features under R-style names.
@@ -70,7 +70,8 @@ an additional focal-unit identifier. `r(ecaliper)` records raw-scale calipers.
   asymptotic. Before 0.4.0 the default was asymptotic. Other R versions may
   treat ties differently. Bootstrap draws share a fixed seed and pooled-row
   stream across evaluations and columns, so caching and scheduling cannot
-  change candidate rankings. R consumes its global RNG stream instead.
+  change candidate rankings. R consumes its global RNG stream instead. Given the
+  same draws, bootstrap p-values equal R's (`tests/bootstrap_parity.do`).
 - Random tie breaking uses fixed seeded priorities and retains strictly nearer
   neighbors. R can randomly drop any neighbor within the cutoff/tolerance set.
   Without replacement, focal coverage precedes balance as a port safeguard.

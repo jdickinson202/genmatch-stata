@@ -1,5 +1,30 @@
 # Validation record
 
+## Release 0.6.1 — 2027-01-02
+
+**Bootstrap KS against R.** `tests/bootstrap_reference_R.R` runs Matching's own
+`GenBalance(nboots=)` on the random designs, 389 p-values in all.
+
+- R's function body is unmodified, but its `sample()` is replaced by a small
+  generator that Stata and Python repeat. With those shared draws (100 per
+  design) both engines give exactly R's p-values.
+- With each program's own random numbers (200 draws, against 1,000 in R) the
+  differences are what chance predicts. Standardized, they have mean -0.08 and
+  standard deviation 1.02 in Mata, and -0.05 and 1.03 in Python, over about 257
+  p-values not close to 0 or 1.
+
+No fault was found; the bootstrap code was only split so that it can be tested.
+Run `tests/run_parity.do` and `python/tests/test_bootstrap_R_parity.py`.
+
+**Stata 16-18.** Still not run: only Stata 19 is available here. Every Mata
+function and Stata command used was instead looked up in the release notes that
+Stata 19 ships (`help whatsnew16to17`, `17to18`, `18to19`). None was introduced
+after Stata 16, and every file sets `version 16.0`.
+
+**Examples.** `optimizer_comparison.json` was regenerated with the current KS
+scores. `simulated_results.json` has 114 pairs, where the KS rule did not change,
+so only its running time differs.
+
 ## Python package 0.6.0 — 2027-01-01
 
 The original Python engine became a standalone package in `python/`, with
