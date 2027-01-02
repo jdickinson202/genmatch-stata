@@ -8,7 +8,7 @@ adopath ++ "$GM_ROOT"
 timer clear 1
 timer on 1
 local parity_rc 0
-foreach check in r_parity engine_designs search_reference {
+foreach check in r_parity bootstrap_parity engine_designs search_reference {
     capture noisily do "tests/`check'.do"
     if _rc local parity_rc = _rc
 }

@@ -1,4 +1,4 @@
-*! gm_match 0.6.0 01jan2027
+*! gm_match 0.6.1 02jan2027
 program define gm_match, rclass
     version 16.0
     // Match with fixed weights; all matching options go to the same engine.

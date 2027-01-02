@@ -11,39 +11,39 @@
     {
       "optimizer": "genetic",
       "seed": 42,
-      "seconds": 0.5362,
-      "evaluations": 110,
+      "seconds": 0.5912,
+      "evaluations": 112,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
-      "final_worst_score": 0.20116682296339677,
-      "max_abs_smd": 0.20197286848367907,
+      "final_worst_score": 0.18992406114666105,
+      "max_abs_smd": 0.2101754376002068,
       "matched": 47,
       "weights": [
-        129.92150533547164,
-        981.6451741052781,
-        651.1149204284137
+        115.20883470495271,
+        822.76161327083,
+        592.5568200030713
       ]
     },
     {
       "optimizer": "de",
       "seed": 42,
-      "seconds": 0.9181,
-      "evaluations": 175,
+      "seconds": 0.7385,
+      "evaluations": 174,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
-      "final_worst_score": 0.1517761741889993,
-      "max_abs_smd": 0.1897836948524579,
+      "final_worst_score": 0.15581516915365154,
+      "max_abs_smd": 0.22387002800435052,
       "matched": 47,
       "weights": [
-        152.6728180569429,
-        1000.0,
-        502.2321114525379
+        89.09957519962137,
+        825.3254792420116,
+        0.0
       ]
     },
     {
       "optimizer": "random",
       "seed": 42,
-      "seconds": 0.8903,
+      "seconds": 0.7099,
       "evaluations": 166,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
@@ -59,7 +59,7 @@
     {
       "optimizer": "rgenoud",
       "seed": 42,
-      "seconds": 0.6891,
+      "seconds": 0.7449,
       "evaluations": null,
       "generations": 10,
       "budget": "R GenMatch pop.size/max.generations; evaluation count unavailable",
@@ -88,8 +88,8 @@
     {
       "optimizer": "genetic",
       "seed": 2026,
-      "seconds": 0.6665,
-      "evaluations": 125,
+      "seconds": 0.4112,
+      "evaluations": 111,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
       "final_worst_score": 0.20116682296339677,
@@ -97,14 +97,14 @@
       "matched": 47,
       "weights": [
         133.9010022240464,
-        966.9622001623906,
-        629.7293790060398
+        1000.0,
+        630.6559721301595
       ]
     },
     {
       "optimizer": "de",
       "seed": 2026,
-      "seconds": 0.8586,
+      "seconds": 0.5939,
       "evaluations": 173,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
@@ -120,11 +120,11 @@
     {
       "optimizer": "random",
       "seed": 2026,
-      "seconds": 0.9026,
+      "seconds": 0.6895,
       "evaluations": 166,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
-      "final_worst_score": 0.1523212725634371,
+      "final_worst_score": 0.1426656849999388,
       "max_abs_smd": 0.20937122874295347,
       "matched": 47,
       "weights": [
@@ -136,7 +136,7 @@
     {
       "optimizer": "rgenoud",
       "seed": 2026,
-      "seconds": 0.6863,
+      "seconds": 0.7124,
       "evaluations": null,
       "generations": 10,
       "budget": "R GenMatch pop.size/max.generations; evaluation count unavailable",
@@ -165,8 +165,8 @@
     {
       "optimizer": "genetic",
       "seed": 12345,
-      "seconds": 0.9164,
-      "evaluations": 133,
+      "seconds": 0.5531,
+      "evaluations": 134,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
       "final_worst_score": 0.20116682296339677,
@@ -181,11 +181,11 @@
     {
       "optimizer": "de",
       "seed": 12345,
-      "seconds": 0.9083,
-      "evaluations": 172,
+      "seconds": 0.765,
+      "evaluations": 171,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
-      "final_worst_score": 0.1523212725634371,
+      "final_worst_score": 0.14187780782883563,
       "max_abs_smd": 0.18214896500779862,
       "matched": 47,
       "weights": [
@@ -197,7 +197,7 @@
     {
       "optimizer": "random",
       "seed": 12345,
-      "seconds": 0.807,
+      "seconds": 0.667,
       "evaluations": 166,
       "generations": 10,
       "starting_worst_score": 0.0135154179210716,
@@ -213,7 +213,7 @@
     {
       "optimizer": "rgenoud",
       "seed": 12345,
-      "seconds": 0.6648,
+      "seconds": 0.744,
       "evaluations": null,
       "generations": 10,
       "budget": "R GenMatch pop.size/max.generations; evaluation count unavailable",

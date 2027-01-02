@@ -1,4 +1,4 @@
-*! gm_balance 0.6.0 01jan2027
+*! gm_balance 0.6.1 02jan2027
 program define gm_balance, rclass
     version 16.0
     syntax varlist(min=1 numeric), TREATment(varname numeric) ///

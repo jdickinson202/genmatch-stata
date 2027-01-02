@@ -28,12 +28,13 @@ def qqstats(x, y, standardize=True):
                 max=float(np.max(difference)))
 
 
-def bootstrap_ks_columns(t, c, original, nboots, seed):
+def bootstrap_ks_columns(t, c, original, nboots, seed, draw_rows=None):
     """Pooled-null KS resampling, sharing bootstrap draws across columns.
 
     A fixed bootstrap stream makes candidate comparisons independent of
     evaluation order, caching, and worker scheduling. R consumes global RNG
     draws instead, so same-seed bootstrap results need not coincide.
+    ``draw_rows(size)`` can supply the resampled row numbers, for tests.
     """
     t, c = np.asarray(t), np.asarray(c)
     pooled = np.vstack((t, c))
@@ -41,9 +42,11 @@ def bootstrap_ks_columns(t, c, original, nboots, seed):
     result = np.full(t.shape[1], np.nan)
     observed = {j: qqstats(t[:, j], c[:, j])["max"] for j in active}
     count = np.zeros(t.shape[1], dtype=int)
-    rng = np.random.default_rng(seed)
+    if draw_rows is None:
+        rng = np.random.default_rng(seed)
+        draw_rows = lambda size: rng.integers(size, size=size)
     for _ in range(nboots):
-        draw = pooled[rng.integers(len(pooled), size=len(pooled))]
+        draw = pooled[draw_rows(len(pooled))]
         for j in active:
             d = qqstats(draw[:len(t), j], draw[len(t):, j])["max"]
             count[j] += d >= observed[j]-np.sqrt(np.finfo(float).eps)

@@ -1,4 +1,4 @@
-*! genmatch 0.6.0 01jan2027
+*! genmatch 0.6.1 02jan2027
 program define genmatch, rclass
     version 16.0
     syntax varlist(min=1 numeric) [if] [in], TREATment(varname numeric) ///
