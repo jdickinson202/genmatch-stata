@@ -2,13 +2,11 @@
 import gzip
 import json
 from pathlib import Path
-import sys
 import unittest
 import numpy as np
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gm_engine import MatchingProblem, Options, balance_table, fitness
+from genmatch.engine import MatchingProblem, Options, balance_table, fitness
 
-FIXTURE = Path(__file__).resolve().parents[1]/"r_fixtures/random_designs.json.gz"
+FIXTURE = Path(__file__).resolve().parents[2]/"tests/r_fixtures/random_designs.json.gz"
 QQ = ("qqmean.mean", "qqmean.max", "qqmedian.median", "qqmedian.max", "qqmax.mean", "qqmax.max")
 
 

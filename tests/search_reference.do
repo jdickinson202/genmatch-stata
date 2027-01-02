@@ -1,5 +1,5 @@
 * Genetic programming and NSGA-II building blocks against saved answers from
-* the original Python engine (tests/python_reference/make_search_reference.py).
+* the original Python engine (python/tools/make_search_reference.py).
 version 16.0
 gm_load
 run "$GM_ROOT/gm_nsga2.mata"

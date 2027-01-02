@@ -6,7 +6,7 @@ Original covariates/constraints and the prespecified balance matrix stay fixed.
 from dataclasses import dataclass
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
-from gm_engine import MatchingProblem, Result, weighted_moments
+from .engine import MatchingProblem, Result, weighted_moments
 
 UNARY = ("square", "abs", "logabs", "sqrtabs", "neg")
 BINARY = ("add", "sub", "mul", "ratio")

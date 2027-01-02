@@ -1,5 +1,19 @@
 # Validation record
 
+## Python package 0.6.0 — 2027-01-01
+
+The original Python engine became a standalone package in `python/`, with
+`gm_match`, `gm_balance`, outcome effects and genetic-programming formulas added
+to its public interface. Its numerical code did not change.
+
+- Installed with pip into an empty environment (Python 3.14, NumPy 2.6.0,
+  SciPy 1.18.1): 94 tests pass, including the 240 random designs against R.
+- Stata, Python and R `Match` with the same weights on the simulated training
+  data: same effect to 14 decimals and same number of pairs for ATT, ATC with two
+  matches, ATE, and exact matching with a caliper.
+- A test checks that the Stata package lists and calls no Python, and that the
+  Python package imports nothing from Stata or R.
+
 ## Release 0.6.0 — 2027-01-01
 
 Python was removed from the package. Before that, the Python engine's answers
@@ -220,8 +234,8 @@ Local runtime logs, temporary test installations, generated plain-text help
 renderings, and release ZIPs are excluded from Git. The validation statements
 above describe local runs; referenced `.log` files can be regenerated using the
 bundled harnesses but are not published. GitHub Actions
-(`.github/workflows/tests.yml`) runs the Python reference checks on Linux with Python
+(`.github/workflows/tests.yml`) installs the Python package and runs its checks on Linux with Python
 3.10, 3.12 and 3.14 for every push and pull request. To reproduce them, run
-`python -m unittest discover -s tests/python_reference -v` and
-`python tests/python_reference/verify_upstream.py`. Stata checks
+`python -m unittest discover -s python/tests -v` and
+`python python/tools/verify_upstream.py`. Stata checks
 require a local licensed installation; the reported runs used Stata/MP 19.

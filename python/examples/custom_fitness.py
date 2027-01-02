@@ -1,7 +1,6 @@
-"""Importable callbacks for genmatch, fitfunction(custom_fitness:smd_loss).
+"""Custom scoring functions: GenMatch(..., fit_func=smd_loss) or loss=mean_pvalue.
 
-Put this examples directory on Stata's Python sys.path before using it.
-Callbacks receive 1-based local design-sample indices, as in R GenMatch.
+They receive 1-based row numbers within the design sample, as in R GenMatch.
 """
 import numpy as np
 

@@ -4,14 +4,15 @@ An independent Stata port of Sekhon's **GenMatch weight search**, implemented
 in R as `Matching::GenMatch()`. Fixed-weight matching and balance wrappers are
 included for using and inspecting the resulting weights. This is an unofficial
 implementation in Mata, Stata's own matrix language, with replacement optimizers;
-neither R nor Python is used. The requested scope does not include the broader Matching package's
+neither R nor Python is used. A separate, optional
+[Python version](python/README.md) runs without Stata. The requested scope does not include the broader Matching package's
 bias adjustment, treatment-effect standard errors, or Matchby API.
 
 **Requirements:** Stata 16+, and nothing else. All checks were run in **Stata/MP 19**.
 
 Version 0.6.0 **removes Python**. Genetic programming now runs in Mata, so every
 feature works in Stata alone. Gone are `engine(python)`, `mapfunction()`,
-`module:function` callbacks and the Python API; write custom scoring functions in
+and `module:function` callbacks; write custom scoring functions in
 Mata instead (`examples/custom_fitness.do`). `workers()` and `noloadbalance` are
 accepted but ignored. Ordinary searches give the same results as 0.5.0;
 `optimizer(gp)` with a given seed can select a different design. Pair frames made
@@ -63,6 +64,17 @@ net install genmatch, from("C:/path/to/genmatch-stata")
 
 For development, use `adopath ++ "C:/path/to/genmatch-stata"` instead of installing.
 Restart Stata after updating from an older package version so the new engine is loaded.
+
+### Optional: the Python version
+
+`python/` holds the same method as a standalone Python package, for use without
+Stata or R. The two versions do not use each other; install either or both:
+
+```sh
+python -m pip install "genmatch @ git+https://github.com/jdickinson202/genmatch-stata#subdirectory=python"
+```
+
+See [python/README.md](python/README.md). `net install` never installs it.
 
 ## Start with the worked tutorial
 
@@ -226,9 +238,9 @@ memory when they fit in about 100 MB per direction; otherwise
 distances are calculated in fixed-size blocks of focal rows. A cache grows with distinct candidate evaluations;
 `nomemory` trades repeated evaluation for reduced memory.
 
-The original Python engine is kept in `tests/python_reference/`, only as an
-independent check; it is never installed or run by the commands. GitHub Actions
-compares it with R's results, because Stata itself needs a license to run.
+The Python version is also an independent check on the Mata engine: both are
+compared with the same R results. GitHub Actions runs the Python tests; the Stata
+tests run locally, because Stata needs a license.
 
 The complete CRAN source release is retained under `upstream/`, with SHA-256
 and original MD5 checksums. It is reference material, not a runtime dependency

@@ -1,11 +1,9 @@
 import dataclasses
-import sys
 from pathlib import Path
 import unittest
 import numpy as np
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gm_engine import Options, MatchingProblem, balance_table, fitness
-from gm_gp import (GeneticProgram, Individual, transform, nodes, depth, paths,
+from genmatch.engine import Options, MatchingProblem, balance_table, fitness
+from genmatch.gp import (GeneticProgram, Individual, transform, nodes, depth, paths,
                    subtree, replace_subtree, expression, LIMIT)
 
 

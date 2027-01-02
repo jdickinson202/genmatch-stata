@@ -10,7 +10,7 @@ import sys
 import tempfile
 import numpy as np
 
-HERE = Path(__file__).resolve().parents[1]
+HERE = Path(__file__).resolve().parents[2]/"tests"
 CASES = 240
 
 

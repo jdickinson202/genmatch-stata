@@ -6,8 +6,7 @@ import json
 import time
 import numpy as np
 
-sys.path.insert(0,str(Path(__file__).resolve().parent))
-from gm_engine import MatchingProblem, Options, BALANCE_COLUMNS, effect
+from genmatch.engine import MatchingProblem, Options, BALANCE_COLUMNS, effect
 
 def main():
     rng=np.random.default_rng(2026)

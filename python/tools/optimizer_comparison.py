@@ -8,8 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import numpy as np
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gm_engine import MatchingProblem, Options, Matches, balance_table
+from genmatch.engine import MatchingProblem, Options, Matches, balance_table
 
 
 def rgenoud_reference(x, tr, balance, seed, population, generations):

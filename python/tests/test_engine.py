@@ -1,12 +1,10 @@
 import dataclasses
 from pathlib import Path
-import sys
 import unittest
 import numpy as np
 from scipy import stats
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from gm_engine import (Options, MatchingProblem, Matches, balance_table,
+from genmatch.engine import (Options, MatchingProblem, Matches, balance_table,
                        effect, paired_pvalue, ks_measure, dataset_signature, fitness)
 
 
@@ -177,7 +175,7 @@ class EngineTests(unittest.TestCase):
             MatchingProblem(np.c_[x[:,0],np.full(30,.1)],tr)
 
     def test_block_size_does_not_change_matches(self):
-        import gm_engine
+        import genmatch.engine as gm_engine
         rng = np.random.default_rng(3)
         x, tr = rng.normal(size=(50,2)), (np.arange(50)%3==0).astype(int)
         for replacement in (True, False):
